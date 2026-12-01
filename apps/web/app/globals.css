@@ -1,26 +1,30 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* One flat, light palette for the whole site: warm off-white page, white
+   cards, chocolate brown accent. Components use these names (bg-paper,
+   text-ink, border-line, bg-cocoa...) instead of raw colors. */
+@theme {
+  --color-paper: #f3f1ee;
+  --color-card: #ffffff;
+  --color-sand: #eadfd5;
+  --color-line: #e2ddd6;
+  --color-line-soft: #eee9e3;
+  --color-line-strong: #d6ccc2;
+  --color-ink: #2a211c;
+  --color-ink-soft: #54473f;
+  --color-muted: #6e625a;
+  --color-faint: #8f8279;
+  --color-cocoa: #5c3a21;
+  --color-cocoa-dark: #3e2715;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
 }

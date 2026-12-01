@@ -66,7 +66,7 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
   }
 
   const getZoneColor = (pctg: number, noData = false) => {
-    if (noData) return "#27272a"
+    if (noData) return "#eee9e3"
     if (pctg >= 0.96) return "#10b981"
     if (pctg >= 0.94) return "#34d399"
     if (pctg >= 0.92) return "#6ee7b7"
@@ -104,28 +104,28 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
           onMouseLeave={() => setHoveredZone(null)}
         >
           {/* Background */}
-          <rect x="0" y="0" width="600" height="600" fill="#0a0b0d" rx="14" />
+          <rect x="0" y="0" width="600" height="600" fill="#ffffff" rx="14" />
 
           {/* Rink outline */}
-          <rect x="4" y="4" width="592" height="592" fill="none" stroke="#1d2d44" strokeWidth="2" rx="12" />
+          <rect x="4" y="4" width="592" height="592" fill="none" stroke="#d6ccc2" strokeWidth="2" rx="12" />
 
           {/* Blue line */}
-          <line x1="4" y1="112" x2="596" y2="112" stroke="#3b82f6" strokeWidth="2" opacity="0.5" />
+          <line x1="4" y1="112" x2="596" y2="112" stroke="#2453a6" strokeWidth="2" opacity="0.6" />
 
           {/* Red goal line */}
-          <line x1="4" y1="538" x2="596" y2="538" stroke="#ef4444" strokeWidth="2" opacity="0.5" />
+          <line x1="4" y1="538" x2="596" y2="538" stroke="#d2262f" strokeWidth="2" opacity="0.6" />
 
           {/* Faceoff circles — behind cells, subtle */}
-          <circle cx="100" cy="390" r="50" fill="none" stroke="#ffffff08" strokeWidth="1" />
-          <circle cx="500" cy="390" r="50" fill="none" stroke="#ffffff08" strokeWidth="1" />
-          <circle cx="100" cy="390" r="2.5" fill="#ffffff15" />
-          <circle cx="500" cy="390" r="2.5" fill="#ffffff15" />
+          <circle cx="100" cy="390" r="50" fill="none" stroke="#2a211c14" strokeWidth="1" />
+          <circle cx="500" cy="390" r="50" fill="none" stroke="#2a211c14" strokeWidth="1" />
+          <circle cx="100" cy="390" r="2.5" fill="#2a211c22" />
+          <circle cx="500" cy="390" r="2.5" fill="#2a211c22" />
 
           {/* Crease arc */}
-          <path d="M 240 538 A 60 45 0 0 1 360 538" fill="none" stroke="#60a5fa" strokeWidth="1" opacity="0.3" />
+          <path d="M 240 538 A 60 45 0 0 1 360 538" fill="none" stroke="#2453a6" strokeWidth="1" opacity="0.4" />
 
           {/* Net */}
-          <rect x="262" y="546" width="76" height="18" fill="none" stroke="#ffffff20" strokeWidth="1" rx="2" />
+          <rect x="262" y="546" width="76" height="18" fill="none" stroke="#4a3b32" strokeWidth="1" rx="2" opacity="0.5" />
 
           {/* Zone cells */}
           {Object.entries(zonePos).map(([zoneName, pos]) => {
@@ -151,7 +151,7 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
                   width={pos.width - 3}
                   height={pos.height - 3}
                   fill={fill}
-                  opacity={isHovered ? 1 : noData ? 0.6 : 0.78}
+                  opacity={isHovered ? 1 : noData ? 1 : 0.85}
                   rx={6}
                   style={{ transition: "opacity 0.12s ease" }}
                 />
@@ -162,7 +162,7 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
                     x={cx}
                     y={cy - 12}
                     textAnchor="middle"
-                    fill={noData ? "#52525b" : darkText ? "#11182788" : "#ffffff77"}
+                    fill={noData ? "#8f8279" : darkText ? "#11182788" : "#ffffff77"}
                     fontSize="8.5"
                     fontWeight="600"
                     letterSpacing="0.5"
@@ -176,7 +176,7 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
                   x={cx}
                   y={compact ? cy + 5 : cy + 10}
                   textAnchor="middle"
-                  fill={noData ? "#52525b" : darkText ? "#111827" : "#ffffff"}
+                  fill={noData ? "#8f8279" : darkText ? "#111827" : "#ffffff"}
                   fontSize={compact ? "11" : "17"}
                   fontWeight="800"
                   fontFamily="monospace"
@@ -193,7 +193,7 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
                     x={cx}
                     y={cy + 26}
                     textAnchor="middle"
-                    fill={noData ? "#3f3f46" : darkText ? "#11182755" : "#ffffff44"}
+                    fill={noData ? "#8f8279" : darkText ? "#11182755" : "#ffffff44"}
                     fontSize="8.5"
                   >
                     {mode === 'save'
@@ -217,15 +217,15 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
 
             return (
               <g style={{ pointerEvents: "none" }}>
-                <rect x={tx} y={ty} width={tw} height={th} rx={6} fill="#111318" stroke="#ffffff18" strokeWidth="1" />
+                <rect x={tx} y={ty} width={tw} height={th} rx={6} fill="#2a211c" />
 
                 {/* Zone name */}
-                <text x={tx + 12} y={ty + 18} fill="#6b7280" fontSize="7.5" fontWeight="600" letterSpacing="1">
+                <text x={tx + 12} y={ty + 18} fill="#d6ccc2" fontSize="7.5" fontWeight="600" letterSpacing="1">
                   {hoveredZone.toUpperCase()}
                 </text>
 
                 {noData ? (
-                  <text x={tx + 12} y={ty + 34} fill="#52525b" fontSize="10" fontWeight="600">
+                  <text x={tx + 12} y={ty + 34} fill="#d6ccc2" fontSize="10" fontWeight="600">
                     No data recorded
                   </text>
                 ) : (
@@ -233,8 +233,8 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
                     <text x={tx + 12} y={ty + 38} fill="#f9fafb" fontSize="18" fontWeight="700" fontFamily="monospace">
                       .{String(Math.round(hoveredData.savePctg * 1000)).padStart(3, "0")}
                     </text>
-                    <line x1={tx + 12} y1={ty + 44} x2={tx + tw - 12} y2={ty + 44} stroke="#ffffff10" strokeWidth="1" />
-                    <text x={tx + 12} y={ty + 56} fill="#4b5563" fontSize="7.5">
+                    <line x1={tx + 12} y1={ty + 44} x2={tx + tw - 12} y2={ty + 44} stroke="#ffffff22" strokeWidth="1" />
+                    <text x={tx + 12} y={ty + 56} fill="#d6ccc2" fontSize="7.5">
                       {hoveredData.saves} sv · {getPercentileLabel(hoveredData.savePercentile)} · {ordinal(Math.round(hoveredData.savePercentile * 100))} pct
                     </text>
                   </>
@@ -246,14 +246,14 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
       </div>
 
       {/* Legend */}
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-5 text-[11px] text-neutral-500">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-5 text-[11px] text-muted">
         {[
           { label: "Elite (96+)", color: "#10b981" },
           { label: "Above Avg (92–96)", color: "#6ee7b7" },
           { label: "Average (90–92)", color: "#fbbf24" },
           { label: "Below Avg (87–90)", color: "#f97316" },
           { label: "Poor (<87)", color: "#ef4444" },
-          { label: "No Data", color: "#27272a" },
+          { label: "No Data", color: "#eee9e3" },
         ].map(({ label, color }) => (
           <div key={label} className="flex items-center gap-2">
             <div className="w-2.5 h-2.5 rounded-sm" style={{ background: color }} />
