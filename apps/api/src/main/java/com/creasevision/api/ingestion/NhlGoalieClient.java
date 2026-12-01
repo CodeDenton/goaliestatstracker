@@ -21,8 +21,8 @@ public interface NhlGoalieClient {
 
     List<NhlGoalieGameRow> fetchGoalieGameRows(long gameId);
 
-    /** Shot-zone totals and individual shot events, both parsed from one play-by-play download. */
-    NhlPlayByPlay fetchPlayByPlay(long gameId);
+    /** Every shot on goal in a game, parsed from one play-by-play download. */
+    List<NhlShotEventRow> fetchShotEvents(long gameId);
 
     /** Every completed regular-season NHL game in the requested season. */
     List<Long> fetchRegularSeasonGameIds(String season);

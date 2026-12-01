@@ -41,7 +41,7 @@ class GameImportServiceTest {
 
     @Test void writesNothingWhenAnyNhlFetchFails() {
         when(nhl.fetchGoalieGameRows(2025020001L)).thenReturn(List.of(row(8477465L,"PIT","W",25,27)));
-        when(nhl.fetchPlayByPlay(2025020001L)).thenThrow(new IllegalStateException("play-by-play unavailable"));
+        when(nhl.fetchShotEvents(2025020001L)).thenThrow(new IllegalStateException("play-by-play unavailable"));
         assertThatThrownBy(()->service.importGame(2025020001L)).isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(games,goalieStats,profiles,zones,seasons,teams,shotEvents);
     }
@@ -49,12 +49,14 @@ class GameImportServiceTest {
     @Test void createsGameAndOneUpsertedStatLinePerGoalie() {
         NhlGoalieGameRow jarry=row(8477465L,"PIT","W",25,27); NhlGoalieGameRow skinner=row(8479973L,"EDM","L",28,31);
         when(nhl.fetchGoalieGameRows(2025020001L)).thenReturn(List.of(jarry,skinner));
-        when(nhl.fetchPlayByPlay(2025020001L)).thenReturn(new NhlPlayByPlay(
-                List.of(new NhlShotZoneRow(2025020001L,"20252026",8477465L,"PIT","INNER_SLOT",3,2,1)),
-                List.of(new NhlShotEventRow(2025020001L,"20252026",101,8477465L,"PIT",80,4,false))));
+        // Jarry defends the net at x=89: two shots from in front of it, and one from the far end of the ice.
+        when(nhl.fetchShotEvents(2025020001L)).thenReturn(List.of(
+                new NhlShotEventRow(2025020001L,"20252026",101,8477465L,"PIT",80,4,false,89),
+                new NhlShotEventRow(2025020001L,"20252026",102,8477465L,"PIT",76,8,true,89),
+                new NhlShotEventRow(2025020001L,"20252026",103,8477465L,"PIT",-80,0,false,89)));
         when(teams.findByAbbreviation(any())).thenReturn(Optional.empty()); when(games.findById(2025020001L)).thenReturn(Optional.empty());
         when(goalieStats.findByGameIdAndGoalieId(any(),any())).thenReturn(Optional.empty());
-        when(zones.findByGoalieIdAndSeasonIdAndGameIdAndTeamIdAndScopeAndZoneCode(any(),any(),any(),any(),any(),any())).thenReturn(Optional.empty()); when(zones.save(any())).thenAnswer(i->i.getArgument(0));
+        when(zones.save(any())).thenAnswer(i->i.getArgument(0));
         when(shotEvents.findByGameIdAndNhlEventId(any(),any())).thenReturn(Optional.empty()); when(shotEvents.save(any())).thenAnswer(i->i.getArgument(0));
         assertThat(service.importGame(2025020001L)).isEqualTo(2);
         org.mockito.ArgumentCaptor<Game> game=org.mockito.ArgumentCaptor.forClass(Game.class); verify(games).save(game.capture());
@@ -63,10 +65,11 @@ class GameImportServiceTest {
         assertThat(stats.getAllValues()).extracting(GoalieGameStats::getGoalieId).containsExactlyInAnyOrder(8477465L,8479973L);
         assertThat(stats.getAllValues()).extracting(GoalieGameStats::getSaves).containsExactlyInAnyOrder(25,28);
         verify(profiles,times(2)).saveProfile(any());
-        org.mockito.ArgumentCaptor<ShotZoneAggregate> zone=org.mockito.ArgumentCaptor.forClass(ShotZoneAggregate.class); verify(zones).save(zone.capture());
-        assertThat(zone.getValue()).extracting(ShotZoneAggregate::getZoneCode,ShotZoneAggregate::getShotsAgainst,ShotZoneAggregate::getSaves,ShotZoneAggregate::getGoalsAgainst).containsExactly("INNER_SLOT",3,2,1);
-        org.mockito.ArgumentCaptor<ShotEvent> event=org.mockito.ArgumentCaptor.forClass(ShotEvent.class); verify(shotEvents).save(event.capture());
-        assertThat(event.getValue()).extracting(ShotEvent::getNhlEventId,ShotEvent::getXCoordinate,ShotEvent::getYCoordinate,ShotEvent::getOutcome).containsExactly(101,80,4,"SAVE");
+        org.mockito.ArgumentCaptor<ShotZoneAggregate> zone=org.mockito.ArgumentCaptor.forClass(ShotZoneAggregate.class); verify(zones).deleteByGameIdAndScope(2025020001L,"GAME"); verify(zones,times(2)).save(zone.capture());
+        assertThat(zone.getAllValues()).extracting(ShotZoneAggregate::getZoneCode,ShotZoneAggregate::getShotsAgainst,ShotZoneAggregate::getSaves,ShotZoneAggregate::getGoalsAgainst)
+                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("INNER_SLOT",2,1,1),org.assertj.core.groups.Tuple.tuple("PERIMETER",1,1,0));
+        org.mockito.ArgumentCaptor<ShotEvent> event=org.mockito.ArgumentCaptor.forClass(ShotEvent.class); verify(shotEvents,times(3)).save(event.capture());
+        assertThat(event.getAllValues().getFirst()).extracting(ShotEvent::getNhlEventId,ShotEvent::getXCoordinate,ShotEvent::getYCoordinate,ShotEvent::getOutcome,ShotEvent::getAttackedNetX).containsExactly(101,80,4,"SAVE",89);
     }
 
     private NhlGoalieGameRow row(long goalieId,String team,String decision,int saves,int shots) {

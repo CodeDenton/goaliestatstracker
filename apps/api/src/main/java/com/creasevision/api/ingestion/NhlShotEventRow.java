@@ -8,5 +8,6 @@ public record NhlShotEventRow(
         String defendingTeam,
         int xCoordinate,
         int yCoordinate,
-        boolean goal) {
+        boolean goal,
+        Integer attackedNetX) {
 }
