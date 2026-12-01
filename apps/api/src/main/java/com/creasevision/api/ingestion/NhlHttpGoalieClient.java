@@ -126,16 +126,11 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
         }
     }
 
-    @Override public List<NhlShotZoneRow> fetchShotZoneRows(long gameId) {
-        try { return toShotZoneRows(getJson("https://api-web.nhle.com/v1/gamecenter/" + gameId + "/play-by-play")); }
-        catch (IOException e) { throw new IllegalStateException("Could not fetch NHL play-by-play for " + gameId,e); }
-        catch (InterruptedException e) { Thread.currentThread().interrupt(); throw new IllegalStateException("NHL play-by-play import was interrupted",e); }
-    }
-
     @Override
-    public List<NhlShotEventRow> fetchShotEvents(long gameId) {
+    public NhlPlayByPlay fetchPlayByPlay(long gameId) {
         try {
-            return toShotEvents(getJson("https://api-web.nhle.com/v1/gamecenter/" + gameId + "/play-by-play"));
+            JsonNode game = getJson("https://api-web.nhle.com/v1/gamecenter/" + gameId + "/play-by-play");
+            return new NhlPlayByPlay(toShotZoneRows(game), toShotEvents(game));
         } catch (IOException exception) {
             throw new IllegalStateException("Could not fetch NHL play-by-play for " + gameId, exception);
         } catch (InterruptedException exception) {

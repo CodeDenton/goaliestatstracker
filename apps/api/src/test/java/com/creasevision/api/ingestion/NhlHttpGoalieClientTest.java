@@ -1,9 +1,18 @@
 package com.creasevision.api.ingestion;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
+import java.net.http.HttpClient;
+import java.net.http.HttpHeaders;
+import java.net.http.HttpResponse;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
@@ -14,6 +23,11 @@ class NhlHttpGoalieClientTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private final NhlHttpGoalieClient client = new NhlHttpGoalieClient(null, objectMapper);
+    private static final String TWO_SHOT_PLAY_BY_PLAY = """
+            {"id":2025020001,"season":"20252026","homeTeam":{"id":5,"abbrev":"PIT"},"awayTeam":{"abbrev":"EDM"},"plays":[
+              {"eventId":31,"typeDescKey":"shot-on-goal","details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"xCoord":80,"yCoord":4}},
+              {"eventId":32,"typeDescKey":"goal","details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"xCoord":76,"yCoord":8}}
+            ]}""";
 
     @Test
     void mapsStableBiographyFromTheNhlRoster() throws Exception {
@@ -87,6 +101,23 @@ class NhlHttpGoalieClientTest {
     }
 
     @Test
+    void parsesZonesAndShotEventsFromOnePlayByPlayDownload() throws Exception {
+        HttpClient http = mock(HttpClient.class);
+        @SuppressWarnings("unchecked") HttpResponse<String> response = mock(HttpResponse.class);
+        when(response.statusCode()).thenReturn(200);
+        when(response.headers()).thenReturn(HttpHeaders.of(Map.of("content-type", List.of("application/json")), (name, value) -> true));
+        when(response.body()).thenReturn(TWO_SHOT_PLAY_BY_PLAY);
+        doReturn(response).when(http).send(any(), any());
+
+        NhlPlayByPlay playByPlay = new NhlHttpGoalieClient(http, objectMapper).fetchPlayByPlay(2025020001L);
+
+        verify(http).send(any(), any());
+        assertThat(playByPlay.shotZones()).extracting(NhlShotZoneRow::zoneCode, NhlShotZoneRow::shots)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("INNER_SLOT", 2));
+        assertThat(playByPlay.shotEvents()).extracting(NhlShotEventRow::eventId).containsExactly(31, 32);
+    }
+
+    @Test
     void aggregatesPlayByPlayShotsIntoGoalieZones() throws Exception {
         List<NhlShotZoneRow> rows=client.toShotZoneRows(objectMapper.readTree("""
                 {"id":2025020001,"season":"20252026","homeTeam":{"id":5,"abbrev":"PIT"},"awayTeam":{"abbrev":"EDM"},"plays":[
@@ -100,11 +131,7 @@ class NhlHttpGoalieClientTest {
 
     @Test
     void preservesIndividualShotCoordinatesForRinkMaps() throws Exception {
-        List<NhlShotEventRow> rows = client.toShotEvents(objectMapper.readTree("""
-                {"id":2025020001,"season":"20252026","homeTeam":{"id":5,"abbrev":"PIT"},"awayTeam":{"abbrev":"EDM"},"plays":[
-                  {"eventId":31,"typeDescKey":"shot-on-goal","details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"xCoord":80,"yCoord":4}},
-                  {"eventId":32,"typeDescKey":"goal","details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"xCoord":76,"yCoord":8}}
-                ]}"""));
+        List<NhlShotEventRow> rows = client.toShotEvents(objectMapper.readTree(TWO_SHOT_PLAY_BY_PLAY));
 
         assertThat(rows).extracting(NhlShotEventRow::eventId, NhlShotEventRow::defendingTeam,
                 NhlShotEventRow::xCoordinate, NhlShotEventRow::yCoordinate, NhlShotEventRow::goal)

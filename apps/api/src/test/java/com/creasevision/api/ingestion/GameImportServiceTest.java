@@ -41,8 +41,7 @@ class GameImportServiceTest {
 
     @Test void writesNothingWhenAnyNhlFetchFails() {
         when(nhl.fetchGoalieGameRows(2025020001L)).thenReturn(List.of(row(8477465L,"PIT","W",25,27)));
-        when(nhl.fetchShotZoneRows(2025020001L)).thenReturn(List.of());
-        when(nhl.fetchShotEvents(2025020001L)).thenThrow(new IllegalStateException("play-by-play unavailable"));
+        when(nhl.fetchPlayByPlay(2025020001L)).thenThrow(new IllegalStateException("play-by-play unavailable"));
         assertThatThrownBy(()->service.importGame(2025020001L)).isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(games,goalieStats,profiles,zones,seasons,teams,shotEvents);
     }
@@ -50,8 +49,9 @@ class GameImportServiceTest {
     @Test void createsGameAndOneUpsertedStatLinePerGoalie() {
         NhlGoalieGameRow jarry=row(8477465L,"PIT","W",25,27); NhlGoalieGameRow skinner=row(8479973L,"EDM","L",28,31);
         when(nhl.fetchGoalieGameRows(2025020001L)).thenReturn(List.of(jarry,skinner));
-        when(nhl.fetchShotZoneRows(2025020001L)).thenReturn(List.of(new NhlShotZoneRow(2025020001L,"20252026",8477465L,"PIT","INNER_SLOT",3,2,1)));
-        when(nhl.fetchShotEvents(2025020001L)).thenReturn(List.of(new NhlShotEventRow(2025020001L,"20252026",101,8477465L,"PIT",80,4,false)));
+        when(nhl.fetchPlayByPlay(2025020001L)).thenReturn(new NhlPlayByPlay(
+                List.of(new NhlShotZoneRow(2025020001L,"20252026",8477465L,"PIT","INNER_SLOT",3,2,1)),
+                List.of(new NhlShotEventRow(2025020001L,"20252026",101,8477465L,"PIT",80,4,false))));
         when(teams.findByAbbreviation(any())).thenReturn(Optional.empty()); when(games.findById(2025020001L)).thenReturn(Optional.empty());
         when(goalieStats.findByGameIdAndGoalieId(any(),any())).thenReturn(Optional.empty());
         when(zones.findByGoalieIdAndSeasonIdAndGameIdAndTeamIdAndScopeAndZoneCode(any(),any(),any(),any(),any(),any())).thenReturn(Optional.empty()); when(zones.save(any())).thenAnswer(i->i.getArgument(0));
