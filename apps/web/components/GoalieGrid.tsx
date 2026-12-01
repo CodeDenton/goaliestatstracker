@@ -32,20 +32,20 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
   return (
     <>
       {/* Stats strip */}
-      <div className="flex items-center gap-6 px-6 py-3 border-b border-white/6 max-w-7xl mx-auto w-full">
+      <div className="flex items-center gap-6 px-6 py-3 border-b border-line max-w-7xl mx-auto w-full">
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-neutral-500">Avg SV%</span>
-          <span className="text-xs font-semibold text-green-400">{filteredAvg.toFixed(3)}</span>
+          <span className="text-xs text-muted">Avg SV%</span>
+          <span className="text-xs font-semibold text-cocoa">{filteredAvg.toFixed(3)}</span>
         </div>
-        <div className="w-px h-3 bg-white/10" />
+        <div className="w-px h-3 bg-line-strong" />
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-neutral-500">Goalies</span>
-          <span className="text-xs font-semibold text-neutral-200">{filteredTotal}</span>
+          <span className="text-xs text-muted">Goalies</span>
+          <span className="text-xs font-semibold text-ink">{filteredTotal}</span>
         </div>
-        <div className="w-px h-3 bg-white/10" />
+        <div className="w-px h-3 bg-line-strong" />
         <div className="flex items-center gap-1.5">
-          <span className="text-xs text-neutral-500">Season</span>
-          <span className="text-xs font-semibold text-neutral-200">2026–27 Regular Season</span>
+          <span className="text-xs text-muted">Season</span>
+          <span className="text-xs font-semibold text-ink">2026–27 Regular Season</span>
         </div>
       </div>
 
@@ -56,15 +56,15 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search goalie..."
-          className="w-64 bg-neutral-800/60 border border-white/8 rounded-lg px-4 py-2 text-sm text-neutral-200 placeholder-neutral-600 focus:outline-none focus:border-white/20 transition-colors"
+          className="w-64 bg-card border border-line-strong rounded-lg px-4 py-2 text-sm text-ink placeholder-faint focus:outline-none focus:border-cocoa transition-colors"
         />
         <div className="flex gap-2">
           <button
             onClick={() => setSortBy('savePctg')}
             className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
               sortBy === 'savePctg'
-                ? 'bg-neutral-100 text-neutral-900'
-                : 'bg-neutral-800/60 text-neutral-400 hover:bg-neutral-700/60 hover:text-neutral-200'
+                ? 'bg-cocoa border border-cocoa text-white'
+                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
             }`}
           >
             SV%
@@ -73,8 +73,8 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
             onClick={() => setSortBy('gaa')}
             className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
               sortBy === 'gaa'
-                ? 'bg-neutral-100 text-neutral-900'
-                : 'bg-neutral-800/60 text-neutral-400 hover:bg-neutral-700/60 hover:text-neutral-200'
+                ? 'bg-cocoa border border-cocoa text-white'
+                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
             }`}
           >
             GAA
@@ -83,8 +83,8 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
             onClick={() => setSortBy('gamesPlayed')}
             className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
               sortBy === 'gamesPlayed'
-                ? 'bg-neutral-100 text-neutral-900'
-                : 'bg-neutral-800/60 text-neutral-400 hover:bg-neutral-700/60 hover:text-neutral-200'
+                ? 'bg-cocoa border border-cocoa text-white'
+                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
             }`}
           >
             GP
@@ -93,8 +93,8 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
             onClick={() => setSortBy('wins')}
             className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
               sortBy === 'wins'
-                ? 'bg-neutral-100 text-neutral-900'
-                : 'bg-neutral-800/60 text-neutral-400 hover:bg-neutral-700/60 hover:text-neutral-200'
+                ? 'bg-cocoa border border-cocoa text-white'
+                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
             }`}
           >
             WINS
@@ -111,8 +111,8 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
               onClick={() => setSelectedTeam(team)}
               className={`px-3 py-1 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
                 selectedTeam === team
-                  ? "bg-neutral-100 text-neutral-900"
-                  : "bg-neutral-800/60 text-neutral-400 hover:bg-neutral-700/60 hover:text-neutral-200"
+                  ? "bg-cocoa border border-cocoa text-white"
+                  : "bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink"
               }`}
             >
               {team}
@@ -124,7 +124,7 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
       {/* Goalie grid */}
       <section className="max-w-7xl mx-auto px-6 pb-16">
         <div className="flex items-center justify-between mb-5">
-          <p className="text-xs text-neutral-600">
+          <p className="text-xs text-muted">
             {filtered.length} goalie{filtered.length !== 1 ? "s" : ""}
             {selectedTeam !== "ALL" ? ` · ${selectedTeam}` : ""}
           </p>

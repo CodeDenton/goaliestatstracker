@@ -1,19 +1,45 @@
+"use client"
+import Link from "next/link"
+import { usePathname } from "next/navigation"
+
+const links = [
+  { href: "/", label: "Goalies" },
+  { href: "/analyst", label: "AI Analyst" },
+  { href: "/about", label: "About" },
+]
+
 const Navbar = () => {
+  const pathname = usePathname()
+
   return (
-    <nav className="sticky top-0 z-50 border-b border-white/10 bg-neutral-950/80 backdrop-blur">
+    <nav className="sticky top-0 z-50 border-b border-line bg-paper">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <a href="/" className="text-xl font-semibold tracking-tight text-neutral-100 hover:text-white transition-colors">
+            <Link href="/" className="text-xl font-semibold tracking-tight text-ink hover:text-cocoa transition-colors">
               CreaseVision
-            </a>
-            <span className="font-serif italic text-base text-neutral-500 pt-1 font-normal tracking-wide">
+            </Link>
+            <span className="font-serif italic text-base text-muted pt-1 font-normal tracking-wide">
               by denton
             </span>
           </div>
-          <div className="flex items-center gap-8 text-sm text-neutral-400">
-            <a href="/" className="hover:text-neutral-100 transition-colors">Goalies</a>
-            <a href="/analyst" className="hover:text-neutral-100 transition-colors">AI Analyst</a>
-            <a href="/about" className="hover:text-neutral-100 transition-colors">About</a>
+          <div className="flex items-center gap-8 text-sm">
+            {links.map(({ href, label }) => {
+              const active = pathname === href
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className={`py-1 transition-colors ${
+                    active
+                      ? "text-ink font-semibold border-b-2 border-cocoa"
+                      : "text-muted hover:text-ink border-b-2 border-transparent"
+                  }`}
+                >
+                  {label}
+                </Link>
+              )
+            })}
           </div>
         </div>
       </nav>
