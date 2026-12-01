@@ -101,7 +101,7 @@ class NhlHttpGoalieClientTest {
     }
 
     @Test
-    void parsesZonesAndShotEventsFromOnePlayByPlayDownload() throws Exception {
+    void parsesShotEventsFromOnePlayByPlayDownload() throws Exception {
         HttpClient http = mock(HttpClient.class);
         @SuppressWarnings("unchecked") HttpResponse<String> response = mock(HttpResponse.class);
         when(response.statusCode()).thenReturn(200);
@@ -109,24 +109,25 @@ class NhlHttpGoalieClientTest {
         when(response.body()).thenReturn(TWO_SHOT_PLAY_BY_PLAY);
         doReturn(response).when(http).send(any(), any());
 
-        NhlPlayByPlay playByPlay = new NhlHttpGoalieClient(http, objectMapper).fetchPlayByPlay(2025020001L);
+        List<NhlShotEventRow> shots = new NhlHttpGoalieClient(http, objectMapper).fetchShotEvents(2025020001L);
 
         verify(http).send(any(), any());
-        assertThat(playByPlay.shotZones()).extracting(NhlShotZoneRow::zoneCode, NhlShotZoneRow::shots)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("INNER_SLOT", 2));
-        assertThat(playByPlay.shotEvents()).extracting(NhlShotEventRow::eventId).containsExactly(31, 32);
+        assertThat(shots).extracting(NhlShotEventRow::eventId).containsExactly(31, 32);
     }
 
     @Test
-    void aggregatesPlayByPlayShotsIntoGoalieZones() throws Exception {
-        List<NhlShotZoneRow> rows=client.toShotZoneRows(objectMapper.readTree("""
+    void recordsTheNetEachShooterWasAttacking() throws Exception {
+        // Home (PIT) defends the left net, so EDM attacks the left net at x=-89 and PIT attacks the right net at x=89.
+        // A play with no defending side is stored with an unknown (null) attacked net.
+        List<NhlShotEventRow> rows = client.toShotEvents(objectMapper.readTree("""
                 {"id":2025020001,"season":"20252026","homeTeam":{"id":5,"abbrev":"PIT"},"awayTeam":{"abbrev":"EDM"},"plays":[
-                  {"typeDescKey":"shot-on-goal","details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"xCoord":80,"yCoord":4}},
-                  {"typeDescKey":"goal","details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"xCoord":76,"yCoord":8}},
-                  {"typeDescKey":"shot-on-goal","details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"xCoord":30,"yCoord":30}}
+                  {"eventId":41,"typeDescKey":"shot-on-goal","homeTeamDefendingSide":"left","details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"xCoord":-80,"yCoord":0}},
+                  {"eventId":42,"typeDescKey":"shot-on-goal","homeTeamDefendingSide":"left","details":{"goalieInNetId":8479973,"eventOwnerTeamId":5,"xCoord":-80,"yCoord":0}},
+                  {"eventId":43,"typeDescKey":"shot-on-goal","details":{"goalieInNetId":8479973,"eventOwnerTeamId":5,"xCoord":70,"yCoord":0}}
                 ]}"""));
-        assertThat(rows).extracting(NhlShotZoneRow::zoneCode,NhlShotZoneRow::shots,NhlShotZoneRow::saves,NhlShotZoneRow::goals)
-                .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("INNER_SLOT",2,1,1),org.assertj.core.groups.Tuple.tuple("PERIMETER",1,1,0));
+
+        assertThat(rows).extracting(NhlShotEventRow::eventId, NhlShotEventRow::attackedNetX)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple(41, -89), org.assertj.core.groups.Tuple.tuple(42, 89), org.assertj.core.groups.Tuple.tuple(43, null));
     }
 
     @Test

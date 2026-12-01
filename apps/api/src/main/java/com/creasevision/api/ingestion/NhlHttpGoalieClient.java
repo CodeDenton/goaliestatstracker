@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 import com.creasevision.api.model.Goalie;
 import com.creasevision.api.model.ShotLocationDetail;
 import com.creasevision.api.model.ShotLocationSummary;
+import com.creasevision.api.model.ShotZone;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -127,10 +128,9 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
     }
 
     @Override
-    public NhlPlayByPlay fetchPlayByPlay(long gameId) {
+    public List<NhlShotEventRow> fetchShotEvents(long gameId) {
         try {
-            JsonNode game = getJson("https://api-web.nhle.com/v1/gamecenter/" + gameId + "/play-by-play");
-            return new NhlPlayByPlay(toShotZoneRows(game), toShotEvents(game));
+            return toShotEvents(getJson("https://api-web.nhle.com/v1/gamecenter/" + gameId + "/play-by-play"));
         } catch (IOException exception) {
             throw new IllegalStateException("Could not fetch NHL play-by-play for " + gameId, exception);
         } catch (InterruptedException exception) {
@@ -168,20 +168,15 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
             long goalieId = details.path("goalieInNetId").asLong();
             int eventId = play.path("eventId").asInt();
             if (goalieId <= 0 || eventId <= 0 || !details.hasNonNull("xCoord") || !details.hasNonNull("yCoord")) continue;
-            String defendingTeam = details.path("eventOwnerTeamId").asInt() == homeTeamId ? awayTeam : homeTeam;
+            boolean shooterIsHome = details.path("eventOwnerTeamId").asInt() == homeTeamId;
+            String defendingTeam = shooterIsHome ? awayTeam : homeTeam;
             events.add(new NhlShotEventRow(
                     gameId, seasonId, eventId, goalieId, defendingTeam,
-                    details.path("xCoord").asInt(), details.path("yCoord").asInt(), type.equals("goal")));
+                    details.path("xCoord").asInt(), details.path("yCoord").asInt(), type.equals("goal"),
+                    ShotZone.attackedNetX(play.path("homeTeamDefendingSide").asText(null), shooterIsHome)));
         }
         return events;
     }
-    List<NhlShotZoneRow> toShotZoneRows(JsonNode game) {
-        Map<String,int[]> totals=new LinkedHashMap<>(); long id=game.path("id").asLong(); String season=game.path("season").asText(); int homeId=game.path("homeTeam").path("id").asInt(); String home=game.path("homeTeam").path("abbrev").asText(); String away=game.path("awayTeam").path("abbrev").asText();
-        for(JsonNode play:game.path("plays")) { String type=play.path("typeDescKey").asText(); if(!type.equals("shot-on-goal")&&!type.equals("goal"))continue; JsonNode d=play.path("details"); long goalie=d.path("goalieInNetId").asLong(); if(goalie<=0)continue; String team=d.path("eventOwnerTeamId").asInt()==homeId?away:home; String zone=zone(d.path("xCoord").asInt(),d.path("yCoord").asInt()); String key=goalie+"|"+team+"|"+zone; int[] count=totals.computeIfAbsent(key,k->new int[3]); count[0]++; if(type.equals("goal"))count[2]++;else count[1]++; }
-        List<NhlShotZoneRow> rows=new ArrayList<>(); totals.forEach((key,count)->{String[] parts=key.split("\\|");rows.add(new NhlShotZoneRow(id,season,Long.valueOf(parts[0]),parts[1],parts[2],count[0],count[1],count[2]));}); return rows;
-    }
-    private String zone(int x,int y) { int distance=(int)Math.hypot(89-Math.abs(x),y); return distance<=20?"INNER_SLOT":distance<=40?"SLOT":"PERIMETER"; }
-
     List<NhlGoalieGameRow> toGoalieGameRows(JsonNode game) {
         List<NhlGoalieGameRow> rows = new ArrayList<>();
         long gameId = game.path("id").asLong();

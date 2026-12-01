@@ -49,7 +49,7 @@ class AnalyticsApiIntegrationTest {
         Goalie goalie = new Goalie(); goalie.setId(31L); goalie.setFirstName("Test"); goalie.setLastName("Goalie"); goalies.save(goalie);
         Game game = new Game(); game.setId(2025020001L); game.setSeasonId("20252026"); game.setGameDate(LocalDate.of(2026, 4, 10)); game.setGameType((short) 2); game.setHomeTeamId(home.getId()); game.setAwayTeamId(away.getId()); game.setHomeScore(3); game.setAwayScore(2); game.setGameState("OFF"); game.setSourceName("test"); games.save(game);
         GoalieGameStats line = new GoalieGameStats(); line.setGameId(game.getId()); line.setGoalieId(goalie.getId()); line.setTeamId(home.getId()); line.setDecision("W"); line.setShotsAgainst(30); line.setSaves(28); line.setGoalsAgainst(2); line.setSavePctg(28d / 30); line.setSourceName("test"); goalieStats.save(line);
-        ShotEvent shot = new ShotEvent(); shot.setGameId(game.getId()); shot.setSeasonId("20252026"); shot.setNhlEventId(1); shot.setGoalieId(goalie.getId()); shot.setDefendingTeamId(home.getId()); shot.setXCoordinate(80); shot.setYCoordinate(5); shot.setOutcome("SAVE"); shot.setSourceName("test"); shot.setSourceUpdatedAt(OffsetDateTime.now()); shots.save(shot);
+        ShotEvent shot = new ShotEvent(); shot.setGameId(game.getId()); shot.setSeasonId("20252026"); shot.setNhlEventId(1); shot.setGoalieId(goalie.getId()); shot.setDefendingTeamId(home.getId()); shot.setXCoordinate(80); shot.setYCoordinate(5); shot.setOutcome("SAVE"); shot.setAttackedNetX(89); shot.setSourceName("test"); shot.setSourceUpdatedAt(OffsetDateTime.now()); shots.save(shot);
     }
 
     @Test

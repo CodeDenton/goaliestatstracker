@@ -34,6 +34,18 @@ class ShotMapServiceTest {
                 .containsExactly(2, 1, 1, .5d);
     }
 
+    @Test
+    void filesAShotFromTheShootersOwnEndAsPerimeter() {
+        ShotEvent ownEnd = event(33, 1L, -80, 0, "SAVE");
+        ownEnd.setAttackedNetX(89);
+        when(events.findByGoalieIdAndSeasonIdOrderByGameIdAscNhlEventIdAsc(31L, "20252026")).thenReturn(List.of(ownEnd));
+
+        ShotMapDTO map = new ShotMapService(events).goalieMap(31L, "20252026", null);
+
+        assertThat(map.zones()).filteredOn(zone -> zone.shots() > 0)
+                .singleElement().extracting(ShotMapDTO.ZoneDTO::code).isEqualTo("PERIMETER");
+    }
+
     private ShotEvent event(int id, long gameId, int x, int y, String outcome) {
         ShotEvent event = new ShotEvent();
         event.setGameId(gameId);

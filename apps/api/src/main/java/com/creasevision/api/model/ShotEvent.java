@@ -2,6 +2,7 @@ package com.creasevision.api.model;
 
 import java.time.OffsetDateTime;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -25,6 +26,9 @@ public class ShotEvent {
     private Integer xCoordinate;
     private Integer yCoordinate;
     private String outcome;
+    // +89 or -89: the net the shooter attacked. Null when the NHL did not report which end each team defended.
+    @Column(name = "attacked_net_x")
+    private Integer attackedNetX;
     private String sourceName;
     private OffsetDateTime sourceUpdatedAt;
 }
