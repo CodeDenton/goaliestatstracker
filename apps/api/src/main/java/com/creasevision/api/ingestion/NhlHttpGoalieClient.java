@@ -212,7 +212,9 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
     private List<NhlGoalieSeasonRow> toRegularSeasonTeamSplits(JsonNode response, String requestedTeam, String requestedTeamName) {
         List<NhlGoalieSeasonRow> rows = new ArrayList<>();
         for (JsonNode value : response.path("data")) {
-            if (value.path("gameTypeId").asInt() != 2) continue;
+            // The request already filters to the regular season, and NHL's response
+            // omits gameTypeId, so only drop rows that explicitly say otherwise.
+            if (value.has("gameTypeId") && value.path("gameTypeId").asInt() != 2) continue;
             String team = requestedTeam == null ? firstText(value, "teamAbbrevs", "teamAbbrev") : requestedTeam;
             if (team == null || team.contains(",")) continue;
             long goalieId = value.path("playerId").asLong();
