@@ -86,6 +86,22 @@ class NhlHttpGoalieClientTest {
     }
 
     @Test
+    void keepsTeamSplitRowsShapedLikeTheRealNhlResponse() throws Exception {
+        // Trimmed from a live goalie/summary response: it has no gameTypeId field.
+        List<NhlGoalieSeasonRow> rows = client.toRegularSeasonTeamSplits(objectMapper.readTree("""
+                { "data": [
+                  { "gamesPlayed": 21, "goalieFullName": "Leevi Merilainen", "losses": 12, "otLosses": 2,
+                    "playerId": 8482447, "savePct": 0.88436, "saves": 543, "seasonId": 20262027,
+                    "shotsAgainst": 614, "goalsAgainstAverage": 3.61287, "teamAbbrevs": "VAN", "wins": 7 }
+                ] }
+                """));
+
+        assertThat(rows).singleElement().extracting(NhlGoalieSeasonRow::goalieId, NhlGoalieSeasonRow::goalieLastName,
+                NhlGoalieSeasonRow::teamAbbreviation, NhlGoalieSeasonRow::saves)
+                .containsExactly(8482447L, "Merilainen", "VAN", 543);
+    }
+
+    @Test
     void mapsGoaliesFromOneCompletedGameBoxscore() throws Exception {
         List<NhlGoalieGameRow> rows = client.toGoalieGameRows(objectMapper.readTree("""
                 { "id": 2025020001, "season": "20252026", "gameDate": "2025-10-07", "gameType": 2, "gameState": "OFF",
