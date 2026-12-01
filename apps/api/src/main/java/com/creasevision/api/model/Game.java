@@ -1,6 +1,7 @@
 package com.creasevision.api.model;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -19,4 +20,6 @@ public class Game {
     private Integer awayScore;
     private String gameState;
     private String sourceName;
+    // Set only by a fully committed game import; a null value means the game must be imported again.
+    private OffsetDateTime sourceUpdatedAt;
 }

@@ -1,6 +1,7 @@
 package com.creasevision.api.ingestion;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.transaction.support.TransactionOperations;
 
 import com.creasevision.api.model.Game;
 import com.creasevision.api.model.GoalieGameStats;
@@ -32,9 +34,17 @@ class GameImportServiceTest {
     private GameImportService service;
 
     @BeforeEach void setUp() {
-        service=new GameImportService(nhl,games,seasons,teams,goalieStats,profiles,zones,shotEvents);
-        when(teams.save(any())).thenAnswer(i->{Team team=i.getArgument(0); if(team==null)return null; team.setId(team.getAbbreviation().equals("PIT")?5:22); return team;});
-        when(games.save(any())).thenAnswer(i->i.getArgument(0)); when(goalieStats.save(any())).thenAnswer(i->i.getArgument(0));
+        service=new GameImportService(nhl,games,seasons,teams,goalieStats,profiles,zones,shotEvents,TransactionOperations.withoutTransaction());
+        lenient().when(teams.save(any())).thenAnswer(i->{Team team=i.getArgument(0); if(team==null)return null; team.setId(team.getAbbreviation().equals("PIT")?5:22); return team;});
+        lenient().when(games.save(any())).thenAnswer(i->i.getArgument(0)); lenient().when(goalieStats.save(any())).thenAnswer(i->i.getArgument(0));
+    }
+
+    @Test void writesNothingWhenAnyNhlFetchFails() {
+        when(nhl.fetchGoalieGameRows(2025020001L)).thenReturn(List.of(row(8477465L,"PIT","W",25,27)));
+        when(nhl.fetchShotZoneRows(2025020001L)).thenReturn(List.of());
+        when(nhl.fetchShotEvents(2025020001L)).thenThrow(new IllegalStateException("play-by-play unavailable"));
+        assertThatThrownBy(()->service.importGame(2025020001L)).isInstanceOf(IllegalStateException.class);
+        verifyNoInteractions(games,goalieStats,profiles,zones,seasons,teams,shotEvents);
     }
 
     @Test void createsGameAndOneUpsertedStatLinePerGoalie() {
@@ -48,7 +58,7 @@ class GameImportServiceTest {
         when(shotEvents.findByGameIdAndNhlEventId(any(),any())).thenReturn(Optional.empty()); when(shotEvents.save(any())).thenAnswer(i->i.getArgument(0));
         assertThat(service.importGame(2025020001L)).isEqualTo(2);
         org.mockito.ArgumentCaptor<Game> game=org.mockito.ArgumentCaptor.forClass(Game.class); verify(games).save(game.capture());
-        assertThat(game.getValue().getSeasonId()).isEqualTo("20252026"); assertThat(game.getValue().getHomeTeamId()).isEqualTo(5);
+        assertThat(game.getValue().getSeasonId()).isEqualTo("20252026"); assertThat(game.getValue().getHomeTeamId()).isEqualTo(5); assertThat(game.getValue().getSourceUpdatedAt()).isNotNull();
         org.mockito.ArgumentCaptor<GoalieGameStats> stats=org.mockito.ArgumentCaptor.forClass(GoalieGameStats.class); verify(goalieStats,times(2)).save(stats.capture());
         assertThat(stats.getAllValues()).extracting(GoalieGameStats::getGoalieId).containsExactlyInAnyOrder(8477465L,8479973L);
         assertThat(stats.getAllValues()).extracting(GoalieGameStats::getSaves).containsExactlyInAnyOrder(25,28);
