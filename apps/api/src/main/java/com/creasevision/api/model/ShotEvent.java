@@ -29,6 +29,13 @@ public class ShotEvent {
     // +89 or -89: the net the shooter attacked. Null when the NHL did not report which end each team defended.
     @Column(name = "attacked_net_x")
     private Integer attackedNetX;
+    private Long shooterId;
+    private String shooterName;
+    private String shotType;
+    private Integer period;
+    // REG or OT. Shootout attempts are never stored.
+    private String periodType;
+    private String timeInPeriod;
     private String sourceName;
     private OffsetDateTime sourceUpdatedAt;
 }

@@ -51,13 +51,11 @@ class GameImportServiceTest {
         when(nhl.fetchGoalieGameRows(2025020001L)).thenReturn(List.of(jarry,skinner));
         // Jarry defends the net at x=89: two shots from in front of it, and one from the far end of the ice.
         when(nhl.fetchShotEvents(2025020001L)).thenReturn(List.of(
-                new NhlShotEventRow(2025020001L,"20252026",101,8477465L,"PIT",80,4,false,89),
-                new NhlShotEventRow(2025020001L,"20252026",102,8477465L,"PIT",76,8,true,89),
-                new NhlShotEventRow(2025020001L,"20252026",103,8477465L,"PIT",-80,0,false,89)));
+                shot(101,80,4,false), shot(102,76,8,true), shot(103,-80,0,false)));
         when(teams.findByAbbreviation(any())).thenReturn(Optional.empty()); when(games.findById(2025020001L)).thenReturn(Optional.empty());
         when(goalieStats.findByGameIdAndGoalieId(any(),any())).thenReturn(Optional.empty());
         when(zones.save(any())).thenAnswer(i->i.getArgument(0));
-        when(shotEvents.findByGameIdAndNhlEventId(any(),any())).thenReturn(Optional.empty()); when(shotEvents.save(any())).thenAnswer(i->i.getArgument(0));
+        when(shotEvents.save(any())).thenAnswer(i->i.getArgument(0));
         assertThat(service.importGame(2025020001L)).isEqualTo(2);
         org.mockito.ArgumentCaptor<Game> game=org.mockito.ArgumentCaptor.forClass(Game.class); verify(games).save(game.capture());
         assertThat(game.getValue().getSeasonId()).isEqualTo("20252026"); assertThat(game.getValue().getHomeTeamId()).isEqualTo(5); assertThat(game.getValue().getSourceUpdatedAt()).isNotNull();
@@ -68,11 +66,18 @@ class GameImportServiceTest {
         org.mockito.ArgumentCaptor<ShotZoneAggregate> zone=org.mockito.ArgumentCaptor.forClass(ShotZoneAggregate.class); verify(zones).deleteByGameIdAndScope(2025020001L,"GAME"); verify(zones,times(2)).save(zone.capture());
         assertThat(zone.getAllValues()).extracting(ShotZoneAggregate::getZoneCode,ShotZoneAggregate::getShotsAgainst,ShotZoneAggregate::getSaves,ShotZoneAggregate::getGoalsAgainst)
                 .containsExactlyInAnyOrder(org.assertj.core.groups.Tuple.tuple("INNER_SLOT",2,1,1),org.assertj.core.groups.Tuple.tuple("PERIMETER",1,1,0));
-        org.mockito.ArgumentCaptor<ShotEvent> event=org.mockito.ArgumentCaptor.forClass(ShotEvent.class); verify(shotEvents,times(3)).save(event.capture());
+        org.mockito.ArgumentCaptor<ShotEvent> event=org.mockito.ArgumentCaptor.forClass(ShotEvent.class);
+        org.mockito.InOrder order=org.mockito.Mockito.inOrder(shotEvents); order.verify(shotEvents).deleteByGameId(2025020001L); order.verify(shotEvents,times(3)).save(event.capture());
         assertThat(event.getAllValues().getFirst()).extracting(ShotEvent::getNhlEventId,ShotEvent::getXCoordinate,ShotEvent::getYCoordinate,ShotEvent::getOutcome,ShotEvent::getAttackedNetX).containsExactly(101,80,4,"SAVE",89);
+        assertThat(event.getAllValues().getFirst()).extracting(ShotEvent::getShooterName,ShotEvent::getShotType,ShotEvent::getPeriod,ShotEvent::getPeriodType,ShotEvent::getTimeInPeriod).containsExactly("Connor McDavid","wrist",2,"REG","05:15");
+        assertThat(game.getValue().getLastPeriodType()).isEqualTo("OT");
+    }
+
+    private NhlShotEventRow shot(int eventId,int x,int y,boolean goal) {
+        return new NhlShotEventRow(2025020001L,"20252026",eventId,8477465L,"PIT",x,y,goal,89,8478402L,"Connor McDavid","wrist",2,"REG","05:15");
     }
 
     private NhlGoalieGameRow row(long goalieId,String team,String decision,int saves,int shots) {
-        return new NhlGoalieGameRow(2025020001L,"20252026",LocalDate.of(2025,10,7),(short)2,"PIT","EDM",3,2,"OFF",goalieId,team,true,decision,3600,shots,saves,shots-saves,(double)saves/shots);
+        return new NhlGoalieGameRow(2025020001L,"20252026",LocalDate.of(2025,10,7),(short)2,"PIT","EDM",3,2,"OFF","OT",goalieId,team,true,decision,3600,shots,saves,shots-saves,(double)saves/shots);
     }
 }

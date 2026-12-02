@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -160,20 +161,32 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
         int homeTeamId = game.path("homeTeam").path("id").asInt();
         String homeTeam = game.path("homeTeam").path("abbrev").asText();
         String awayTeam = game.path("awayTeam").path("abbrev").asText();
+        Map<Long, String> names = new HashMap<>();
+        for (JsonNode spot : game.path("rosterSpots")) {
+            names.put(spot.path("playerId").asLong(), (spot.path("firstName").path("default").asText("") + " "
+                    + spot.path("lastName").path("default").asText("")).trim());
+        }
 
         for (JsonNode play : game.path("plays")) {
             String type = play.path("typeDescKey").asText();
             if (!type.equals("shot-on-goal") && !type.equals("goal")) continue;
+            // Shootout attempts never count toward save percentage.
+            JsonNode period = play.path("periodDescriptor");
+            if ("SO".equals(period.path("periodType").asText())) continue;
             JsonNode details = play.path("details");
             long goalieId = details.path("goalieInNetId").asLong();
             int eventId = play.path("eventId").asInt();
             if (goalieId <= 0 || eventId <= 0 || !details.hasNonNull("xCoord") || !details.hasNonNull("yCoord")) continue;
             boolean shooterIsHome = details.path("eventOwnerTeamId").asInt() == homeTeamId;
             String defendingTeam = shooterIsHome ? awayTeam : homeTeam;
+            long shooter = details.path(type.equals("goal") ? "scoringPlayerId" : "shootingPlayerId").asLong();
             events.add(new NhlShotEventRow(
                     gameId, seasonId, eventId, goalieId, defendingTeam,
                     details.path("xCoord").asInt(), details.path("yCoord").asInt(), type.equals("goal"),
-                    ShotZone.attackedNetX(play.path("homeTeamDefendingSide").asText(null), shooterIsHome)));
+                    ShotZone.attackedNetX(play.path("homeTeamDefendingSide").asText(null), shooterIsHome),
+                    shooter > 0 ? shooter : null, names.get(shooter), details.path("shotType").asText(null),
+                    period.hasNonNull("number") ? period.path("number").asInt() : null,
+                    period.path("periodType").asText(null), play.path("timeInPeriod").asText(null)));
         }
         return events;
     }
@@ -193,6 +206,7 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
                 Integer goals = integerOrNull(goalie, "goalsAgainst");
                 rows.add(new NhlGoalieGameRow(gameId, season, LocalDate.parse(game.path("gameDate").asText()), (short) game.path("gameType").asInt(), home, away,
                         integerOrNull(game.path("homeTeam"), "score"), integerOrNull(game.path("awayTeam"), "score"), game.path("gameState").asText(null),
+                        game.path("gameOutcome").path("lastPeriodType").asText(null),
                         goalieId, team, goalie.path("starter").asBoolean(false), goalie.path("decision").asText(null), toiSeconds(goalie.path("toi").asText()), shots, saves, goals,
                         shots == 0 ? null : (double) saves / shots));
             }

@@ -19,6 +19,7 @@ public class Game {
     private Integer homeScore;
     private Integer awayScore;
     private String gameState;
+    private String lastPeriodType;
     private String sourceName;
     // Set only by a fully committed game import; a null value means the game must be imported again.
     private OffsetDateTime sourceUpdatedAt;

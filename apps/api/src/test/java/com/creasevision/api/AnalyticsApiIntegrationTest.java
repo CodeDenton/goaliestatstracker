@@ -47,9 +47,11 @@ class AnalyticsApiIntegrationTest {
         Season season = new Season(); season.setId("20252026"); season.setDisplayName("2025-26"); season.setStartsOn(LocalDate.of(2025, 10, 1)); season.setEndsOn(LocalDate.of(2026, 6, 30)); seasons.save(season);
         Team home = team("PIT"); Team away = team("BOS");
         Goalie goalie = new Goalie(); goalie.setId(31L); goalie.setFirstName("Test"); goalie.setLastName("Goalie"); goalies.save(goalie);
-        Game game = new Game(); game.setId(2025020001L); game.setSeasonId("20252026"); game.setGameDate(LocalDate.of(2026, 4, 10)); game.setGameType((short) 2); game.setHomeTeamId(home.getId()); game.setAwayTeamId(away.getId()); game.setHomeScore(3); game.setAwayScore(2); game.setGameState("OFF"); game.setSourceName("test"); games.save(game);
-        GoalieGameStats line = new GoalieGameStats(); line.setGameId(game.getId()); line.setGoalieId(goalie.getId()); line.setTeamId(home.getId()); line.setDecision("W"); line.setShotsAgainst(30); line.setSaves(28); line.setGoalsAgainst(2); line.setSavePctg(28d / 30); line.setSourceName("test"); goalieStats.save(line);
-        ShotEvent shot = new ShotEvent(); shot.setGameId(game.getId()); shot.setSeasonId("20252026"); shot.setNhlEventId(1); shot.setGoalieId(goalie.getId()); shot.setDefendingTeamId(home.getId()); shot.setXCoordinate(80); shot.setYCoordinate(5); shot.setOutcome("SAVE"); shot.setAttackedNetX(89); shot.setSourceName("test"); shot.setSourceUpdatedAt(OffsetDateTime.now()); shots.save(shot);
+        Goalie backup = new Goalie(); backup.setId(32L); backup.setFirstName("Unused"); backup.setLastName("Backup"); goalies.save(backup);
+        Game game = new Game(); game.setId(2025020001L); game.setSeasonId("20252026"); game.setGameDate(LocalDate.of(2026, 4, 10)); game.setGameType((short) 2); game.setHomeTeamId(home.getId()); game.setAwayTeamId(away.getId()); game.setHomeScore(3); game.setAwayScore(2); game.setGameState("OFF"); game.setLastPeriodType("OT"); game.setSourceName("test"); games.save(game);
+        GoalieGameStats line = new GoalieGameStats(); line.setGameId(game.getId()); line.setGoalieId(goalie.getId()); line.setTeamId(home.getId()); line.setIsStarter(true); line.setDecision("W"); line.setShotsAgainst(30); line.setSaves(28); line.setGoalsAgainst(2); line.setSavePctg(28d / 30); line.setSourceName("test"); goalieStats.save(line);
+        GoalieGameStats unused = new GoalieGameStats(); unused.setGameId(game.getId()); unused.setGoalieId(backup.getId()); unused.setTeamId(home.getId()); unused.setIsStarter(false); unused.setShotsAgainst(0); unused.setSaves(0); unused.setGoalsAgainst(0); unused.setSourceName("test"); goalieStats.save(unused);
+        ShotEvent shot = new ShotEvent(); shot.setGameId(game.getId()); shot.setSeasonId("20252026"); shot.setNhlEventId(1); shot.setGoalieId(goalie.getId()); shot.setDefendingTeamId(home.getId()); shot.setXCoordinate(80); shot.setYCoordinate(5); shot.setOutcome("SAVE"); shot.setAttackedNetX(89); shot.setShooterName("Connor McDavid"); shot.setShotType("wrist"); shot.setPeriod(2); shot.setPeriodType("REG"); shot.setTimeInPeriod("05:15"); shot.setSourceName("test"); shot.setSourceUpdatedAt(OffsetDateTime.now()); shots.save(shot);
     }
 
     @Test
@@ -58,9 +60,26 @@ class AnalyticsApiIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].opponent").value("BOS"))
                 .andExpect(jsonPath("$.rows[0].teamScore").value(3));
         mvc.perform(get("/api/games").param("season", "20252026"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].gameId").value(2025020001L));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.rows[0].gameId").value(2025020001L))
+                .andExpect(jsonPath("$.rows[0].lastPeriodType").value("OT"))
+                .andExpect(jsonPath("$.rows[0].away.abbreviation").value("BOS"))
+                .andExpect(jsonPath("$.rows[0].away.goalies").isEmpty())
+                .andExpect(jsonPath("$.rows[0].home.score").value(3))
+                .andExpect(jsonPath("$.rows[0].home.goalies.length()").value(1))
+                .andExpect(jsonPath("$.rows[0].home.goalies[0].name").value("Test Goalie"))
+                .andExpect(jsonPath("$.rows[0].home.goalies[0].saves").value(28));
+        mvc.perform(get("/api/games").param("season", "20252026").param("team", "VAN"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
         mvc.perform(get("/api/games/2025020001"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.goalieLines[0].shotMap.shots[0].outcome").value("SAVE"));
+                .andExpect(status().isOk()).andExpect(jsonPath("$.game.home.goalies[0].decision").value("W"))
+                .andExpect(jsonPath("$.shots[0].goalieId").value(31))
+                .andExpect(jsonPath("$.shots[0].x").value(80))
+                .andExpect(jsonPath("$.shots[0].attackedNetX").value(89))
+                .andExpect(jsonPath("$.shots[0].goal").value(false))
+                .andExpect(jsonPath("$.shots[0].shooter").value("Connor McDavid"))
+                .andExpect(jsonPath("$.shots[0].timeInPeriod").value("05:15"));
+        mvc.perform(get("/api/games/1"))
+                .andExpect(status().isNotFound());
     }
 
     @Test

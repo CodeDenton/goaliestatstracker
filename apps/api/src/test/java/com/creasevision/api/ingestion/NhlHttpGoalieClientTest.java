@@ -105,6 +105,7 @@ class NhlHttpGoalieClientTest {
     void mapsGoaliesFromOneCompletedGameBoxscore() throws Exception {
         List<NhlGoalieGameRow> rows = client.toGoalieGameRows(objectMapper.readTree("""
                 { "id": 2025020001, "season": "20252026", "gameDate": "2025-10-07", "gameType": 2, "gameState": "OFF",
+                  "gameOutcome": { "lastPeriodType": "OT" },
                   "homeTeam": { "abbrev": "PIT", "score": 3 }, "awayTeam": { "abbrev": "EDM", "score": 2 },
                   "playerByGameStats": {
                     "homeTeam": { "goalies": [{ "playerId": 8477465, "starter": true, "decision": "W", "toi": "60:00", "saveShotsAgainst": "25/27", "goalsAgainst": 2 }] },
@@ -114,6 +115,7 @@ class NhlHttpGoalieClientTest {
         assertThat(rows).hasSize(2);
         assertThat(rows.getFirst()).extracting(NhlGoalieGameRow::gameId, NhlGoalieGameRow::team, NhlGoalieGameRow::saves, NhlGoalieGameRow::shotsAgainst, NhlGoalieGameRow::timeOnIceSeconds)
                 .containsExactly(2025020001L, "PIT", 25, 27, 3600);
+        assertThat(rows.getFirst().lastPeriodType()).isEqualTo("OT");
     }
 
     @Test
@@ -144,6 +146,23 @@ class NhlHttpGoalieClientTest {
 
         assertThat(rows).extracting(NhlShotEventRow::eventId, NhlShotEventRow::attackedNetX)
                 .containsExactly(org.assertj.core.groups.Tuple.tuple(41, -89), org.assertj.core.groups.Tuple.tuple(42, 89), org.assertj.core.groups.Tuple.tuple(43, null));
+    }
+
+    @Test
+    void recordsWhoShotAndWhenAndSkipsShootoutAttempts() throws Exception {
+        List<NhlShotEventRow> rows = client.toShotEvents(objectMapper.readTree("""
+                {"id":2025020001,"season":"20252026","homeTeam":{"id":5,"abbrev":"PIT"},"awayTeam":{"abbrev":"EDM"},
+                 "rosterSpots":[{"playerId":8478402,"firstName":{"default":"Connor"},"lastName":{"default":"McDavid"}}],
+                 "plays":[
+                  {"eventId":51,"typeDescKey":"goal","timeInPeriod":"02:47","periodDescriptor":{"number":4,"periodType":"OT"},
+                   "details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"scoringPlayerId":8478402,"shotType":"snap","xCoord":80,"yCoord":4}},
+                  {"eventId":52,"typeDescKey":"shot-on-goal","timeInPeriod":"00:00","periodDescriptor":{"number":5,"periodType":"SO"},
+                   "details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"shootingPlayerId":8478402,"xCoord":75,"yCoord":0}}
+                ]}"""));
+
+        assertThat(rows).singleElement().extracting(NhlShotEventRow::shooterId, NhlShotEventRow::shooterName,
+                NhlShotEventRow::shotType, NhlShotEventRow::period, NhlShotEventRow::periodType, NhlShotEventRow::timeInPeriod)
+                .containsExactly(8478402L, "Connor McDavid", "snap", 4, "OT", "02:47");
     }
 
     @Test
