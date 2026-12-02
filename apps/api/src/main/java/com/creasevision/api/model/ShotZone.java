@@ -26,8 +26,13 @@ public final class ShotZone {
      * offensive zone. Shots stored with a null attacked net can be counted to see how often that happens.
      */
     public static String classify(int x, int y, Integer attackedNetX) {
-        int netX = attackedNetX != null ? attackedNetX : (x >= 0 ? NET_X : -NET_X);
-        double distance = Math.hypot(netX - x, y);
+        double distance = distance(x, y, attackedNetX);
         return distance <= 20 ? CODES.get(0) : distance <= 40 ? CODES.get(1) : CODES.get(2);
+    }
+
+    /** Feet from the shot to the net it was aimed at (the nearer net when that is unknown). */
+    public static double distance(int x, int y, Integer attackedNetX) {
+        int netX = attackedNetX != null ? attackedNetX : (x >= 0 ? NET_X : -NET_X);
+        return Math.hypot(netX - x, y);
     }
 }

@@ -67,14 +67,20 @@ class AnalyticsApiIntegrationTest {
                 .andExpect(jsonPath("$.rows[0].home.score").value(3))
                 .andExpect(jsonPath("$.rows[0].home.goalies.length()").value(1))
                 .andExpect(jsonPath("$.rows[0].home.goalies[0].name").value("Test Goalie"))
+                // No stored headshot, so the NHL's standard one for that season and team.
+                .andExpect(jsonPath("$.rows[0].home.goalies[0].headshot").value("https://assets.nhle.com/mugs/nhl/20252026/PIT/31.png"))
                 .andExpect(jsonPath("$.rows[0].home.goalies[0].saves").value(28));
         mvc.perform(get("/api/games").param("season", "20252026").param("team", "VAN"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(0));
+        mvc.perform(get("/api/games"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.season").value("20262027"));
         mvc.perform(get("/api/games/2025020001"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.game.home.goalies[0].decision").value("W"))
                 .andExpect(jsonPath("$.shots[0].goalieId").value(31))
                 .andExpect(jsonPath("$.shots[0].x").value(80))
                 .andExpect(jsonPath("$.shots[0].attackedNetX").value(89))
+                .andExpect(jsonPath("$.shots[0].zone").value("INNER_SLOT"))
+                .andExpect(jsonPath("$.shots[0].distanceFeet").value(10))
                 .andExpect(jsonPath("$.shots[0].goal").value(false))
                 .andExpect(jsonPath("$.shots[0].shooter").value("Connor McDavid"))
                 .andExpect(jsonPath("$.shots[0].timeInPeriod").value("05:15"));
