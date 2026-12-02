@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { finalLabel, headshotUrl, type GameSummary, type TeamSide } from "@/lib/games"
+import { finalLabel, type GameSummary, type TeamSide } from "@/lib/games"
 import GoalieAvatar from "./GoalieAvatar"
 import TeamLogo from "./TeamLogo"
 
@@ -14,7 +14,7 @@ const TeamRow = ({ side, won }: { side: TeamSide; won: boolean }) => {
         </span>
         {starter && (
           <span className="flex items-center gap-1.5 truncate text-[13px] text-muted">
-            <GoalieAvatar name={starter.name} src={headshotUrl(starter, side.abbreviation)} size={20} />
+            <GoalieAvatar name={starter.name} src={starter.headshot} size={20} />
             <span className="truncate">
               {starter.name ?? "Unknown goalie"} · {starter.saves ?? 0} saves on {starter.shotsAgainst ?? 0}
             </span>

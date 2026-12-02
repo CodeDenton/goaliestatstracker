@@ -1,3 +1,5 @@
+import { memo } from "react"
+
 // An NHL rink drawn to regulation size: 200 x 85 ft, so one SVG unit is one foot.
 // SVG x = NHL x + 100 and SVG y = 42.5 - NHL y, which puts the nets at x = 11 and x = 189.
 
@@ -57,4 +59,5 @@ const Rink = ({ label }: { label: string }) => (
   </svg>
 )
 
-export default Rink
+// The rink never changes, so hovering shots shouldn't redraw it.
+export default memo(Rink)
