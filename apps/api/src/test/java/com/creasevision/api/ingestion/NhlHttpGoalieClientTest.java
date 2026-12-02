@@ -160,9 +160,9 @@ class NhlHttpGoalieClientTest {
                    "details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"shootingPlayerId":8478402,"xCoord":75,"yCoord":0}}
                 ]}"""));
 
-        assertThat(rows).singleElement().extracting(NhlShotEventRow::shooterId, NhlShotEventRow::shooterName,
-                NhlShotEventRow::shotType, NhlShotEventRow::period, NhlShotEventRow::periodType, NhlShotEventRow::timeInPeriod)
-                .containsExactly(8478402L, "Connor McDavid", "snap", 4, "OT", "02:47");
+        assertThat(rows).singleElement().extracting(NhlShotEventRow::shooterName,
+                NhlShotEventRow::shotType, NhlShotEventRow::period, NhlShotEventRow::timeInPeriod)
+                .containsExactly("Connor McDavid", "snap", 4, "02:47");
     }
 
     @Test

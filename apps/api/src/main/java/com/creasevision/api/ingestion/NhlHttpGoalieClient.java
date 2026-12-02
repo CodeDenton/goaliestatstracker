@@ -184,9 +184,8 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
                     gameId, seasonId, eventId, goalieId, defendingTeam,
                     details.path("xCoord").asInt(), details.path("yCoord").asInt(), type.equals("goal"),
                     ShotZone.attackedNetX(play.path("homeTeamDefendingSide").asText(null), shooterIsHome),
-                    shooter > 0 ? shooter : null, names.get(shooter), details.path("shotType").asText(null),
-                    period.hasNonNull("number") ? period.path("number").asInt() : null,
-                    period.path("periodType").asText(null), play.path("timeInPeriod").asText(null)));
+                    names.get(shooter), textOrNull(details, "shotType"), integerOrNull(period, "number"),
+                    textOrNull(play, "timeInPeriod")));
         }
         return events;
     }

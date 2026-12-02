@@ -69,12 +69,14 @@ class GameImportServiceTest {
         org.mockito.ArgumentCaptor<ShotEvent> event=org.mockito.ArgumentCaptor.forClass(ShotEvent.class);
         org.mockito.InOrder order=org.mockito.Mockito.inOrder(shotEvents); order.verify(shotEvents).deleteByGameId(2025020001L); order.verify(shotEvents,times(3)).save(event.capture());
         assertThat(event.getAllValues().getFirst()).extracting(ShotEvent::getNhlEventId,ShotEvent::getXCoordinate,ShotEvent::getYCoordinate,ShotEvent::getOutcome,ShotEvent::getAttackedNetX).containsExactly(101,80,4,"SAVE",89);
-        assertThat(event.getAllValues().getFirst()).extracting(ShotEvent::getShooterName,ShotEvent::getShotType,ShotEvent::getPeriod,ShotEvent::getPeriodType,ShotEvent::getTimeInPeriod).containsExactly("Connor McDavid","wrist",2,"REG","05:15");
+        assertThat(event.getAllValues().getFirst()).extracting(ShotEvent::getShooterName,ShotEvent::getShotType,ShotEvent::getPeriod,ShotEvent::getTimeInPeriod).containsExactly("Connor McDavid","wrist",2,"05:15");
+        // One lookup per team for the whole game, not one per goalie line, zone row and shot.
+        verify(teams,times(2)).findByAbbreviation(any());
         assertThat(game.getValue().getLastPeriodType()).isEqualTo("OT");
     }
 
     private NhlShotEventRow shot(int eventId,int x,int y,boolean goal) {
-        return new NhlShotEventRow(2025020001L,"20252026",eventId,8477465L,"PIT",x,y,goal,89,8478402L,"Connor McDavid","wrist",2,"REG","05:15");
+        return new NhlShotEventRow(2025020001L,"20252026",eventId,8477465L,"PIT",x,y,goal,89,"Connor McDavid","wrist",2,"05:15");
     }
 
     private NhlGoalieGameRow row(long goalieId,String team,String decision,int saves,int shots) {

@@ -3,6 +3,9 @@ package com.creasevision.api.model;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -51,4 +54,10 @@ public class Goalie {
 
     @OneToMany(mappedBy = "goalie", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ShotLocationDetail> shotLocationDetails;
+
+    /** "First Last", or null when neither name is known. */
+    public String displayName() {
+        String name = Stream.of(firstName, lastName).filter(Objects::nonNull).collect(Collectors.joining(" "));
+        return name.isBlank() ? null : name;
+    }
 }

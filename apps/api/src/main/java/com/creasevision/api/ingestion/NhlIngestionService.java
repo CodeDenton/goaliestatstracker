@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 
 import com.creasevision.api.model.Goalie;
@@ -47,6 +48,8 @@ public class NhlIngestionService {
         this.gameImport = gameImport;
     }
 
+    // A refresh changes the data behind every cached response, so drop them all when it finishes.
+    @CacheEvict(cacheNames = { "game-index", "goalie-compare" }, allEntries = true)
     public ImportResult refreshCurrentSeason() {
         if (!refreshRunning.compareAndSet(false, true)) {
             return ImportResult.inProgress(properties.getSeason());
