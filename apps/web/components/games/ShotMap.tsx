@@ -51,6 +51,8 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
 
   const picked = visible.find((s) => s.index === selected)
   const periods = [null, 1, 2, 3, ...(placed.some(isOvertime) ? [4] : [])]
+  // Games imported before shooters and periods were saved have neither until they're re-imported.
+  const hasDetails = placed.some((s) => s.period != null)
   const goals = visible.filter((s) => s.goal).length
 
   return (
@@ -83,6 +85,9 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4">
+          {!hasDetails ? (
+            <p className="text-sm text-muted">Shooters and periods for this game are still being loaded.</p>
+          ) : (
           <div role="group" aria-label="Filter by period" className="flex flex-wrap gap-2">
             {periods.map((p) => (
               <button
@@ -98,6 +103,7 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
               </button>
             ))}
           </div>
+          )}
           <div className="flex flex-wrap items-center gap-[18px] text-sm text-ink-soft">
             <span className="flex items-center gap-2"><span className={`rounded-full ${SAVE_DOT}`} />Save</span>
             <span className="flex items-center gap-2"><span className={`rounded-full ${GOAL_DOT}`} />Goal</span>
@@ -128,11 +134,15 @@ const Tooltip = ({ shot, goalie }: { shot: PlacedShot; goalie: string | null }) 
       className="pointer-events-none absolute z-[5] rounded-[10px] bg-ink px-3 py-2.5 whitespace-nowrap"
     >
       <div className={`text-sm font-bold ${shot.goal ? "text-[#ffb08a]" : "text-white"}`}>
-        {shot.goal ? "GOAL" : "Save"} · {shot.shooter ?? "Unknown shooter"}
+        {shot.goal ? "GOAL" : "Save"}{shot.shooter ? ` · ${shot.shooter}` : ""}
       </div>
       <div className="mt-0.5 text-[13px] text-sand">
-        {shotTypeName(shot.shotType)} · {shot.distanceFeet} ft · {periodLabel(shot.period)} {shot.timeInPeriod}
-        {goalie ? ` · on ${goalie}` : ""}
+        {[
+          shotTypeName(shot.shotType),
+          `${shot.distanceFeet} ft`,
+          shot.period != null && `${periodLabel(shot.period)} ${shot.timeInPeriod ?? ""}`.trim(),
+          goalie && `on ${goalie}`,
+        ].filter(Boolean).join(" · ")}
       </div>
     </div>
   )

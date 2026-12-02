@@ -82,7 +82,7 @@ const GoalieRow = ({ goalie, team, reverse }: { goalie: GoalieLine; team: TeamSi
   const decision = decisionLabel(goalie.decision)
   return (
     <div className={`flex items-center gap-4 ${reverse ? "flex-row-reverse text-right" : ""}`}>
-      <GoalieAvatar name={goalie.name} src={goalie.headshot} size={76} />
+      <GoalieAvatar name={goalie.name} src={goalie.headshot} team={team.abbreviation} size={76} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="text-[13px] font-medium text-muted">{team.name}{goalie.starter ? "" : " · relief"}</span>
         <span className="text-[22px] font-bold tracking-tight">{goalie.name ?? "Unknown goalie"}</span>
