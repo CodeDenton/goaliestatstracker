@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation"
 
 const links = [
   { href: "/", label: "Goalies" },
+  { href: "/games", label: "Games" },
   { href: "/analyst", label: "AI Analyst" },
   { href: "/about", label: "About" },
 ]
@@ -24,7 +25,8 @@ const Navbar = () => {
           </div>
           <div className="flex items-center gap-8 text-sm">
             {links.map(({ href, label }) => {
-              const active = pathname === href
+              // A game page (/games/123) still highlights Games.
+              const active = href === "/" ? pathname === "/" : pathname.startsWith(href)
               return (
                 <Link
                   key={href}
