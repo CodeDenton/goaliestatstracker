@@ -9,5 +9,9 @@ public record NhlShotEventRow(
         int xCoordinate,
         int yCoordinate,
         boolean goal,
-        Integer attackedNetX) {
+        Integer attackedNetX,
+        String shooterName,
+        String shotType,
+        Integer period,
+        String timeInPeriod) {
 }
