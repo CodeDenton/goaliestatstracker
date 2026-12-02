@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.creasevision.api.model.Game;
 import com.creasevision.api.model.Goalie;
 import com.creasevision.api.model.GoalieGameStats;
+import com.creasevision.api.model.ShotZone;
 import com.creasevision.api.model.Team;
 import com.creasevision.api.repository.GameRepository;
 import com.creasevision.api.repository.GoalieGameStatsRepository;
@@ -63,6 +64,8 @@ public class GameService {
         Game game = games.findById(id).orElseThrow(() -> new NotFoundException("Game " + id + " was not found."));
         List<Shot> shotList = shots.findByGameIdOrderByNhlEventIdAsc(id).stream()
                 .map(s -> new Shot(s.getGoalieId(), s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX(),
+                        ShotZone.classify(s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX()),
+                        (int) Math.round(ShotZone.distance(s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX())),
                         "GOAL".equals(s.getOutcome()), s.getShooterName(), s.getShotType(), s.getPeriod(),
                         s.getTimeInPeriod()))
                 .toList();
@@ -81,29 +84,36 @@ public class GameService {
         return page.stream().map(g -> {
             List<GoalieGameStats> gameLines = linesByGame.getOrDefault(g.getId(), List.of());
             return new GameSummary(g.getId(), g.getGameDate(), g.getGameState(), g.getLastPeriodType(),
-                    side(teamsById.get(g.getAwayTeamId()), g.getAwayTeamId(), g.getAwayScore(), gameLines, goaliesById),
-                    side(teamsById.get(g.getHomeTeamId()), g.getHomeTeamId(), g.getHomeScore(), gameLines, goaliesById));
+                    side(g, teamsById.get(g.getAwayTeamId()), g.getAwayTeamId(), g.getAwayScore(), gameLines, goaliesById),
+                    side(g, teamsById.get(g.getHomeTeamId()), g.getHomeTeamId(), g.getHomeScore(), gameLines, goaliesById));
         }).toList();
     }
 
-    private TeamSide side(Team team, Integer teamId, Integer score, List<GoalieGameStats> gameLines,
+    private TeamSide side(Game game, Team team, Integer teamId, Integer score, List<GoalieGameStats> gameLines,
             Map<Long, Goalie> goaliesById) {
+        String abbreviation = team == null ? null : team.getAbbreviation();
         List<GoalieLine> teamGoalies = gameLines.stream()
                 .filter(line -> line.getTeamId().equals(teamId))
                 // Starter first; a backup who never went in is left out.
                 .filter(line -> Boolean.TRUE.equals(line.getIsStarter())
                         || line.getTimeOnIceSeconds() != null && line.getTimeOnIceSeconds() > 0)
                 .sorted(Comparator.comparing((GoalieGameStats line) -> !Boolean.TRUE.equals(line.getIsStarter())))
-                .map(line -> goalieLine(line, goaliesById.get(line.getGoalieId())))
+                .map(line -> goalieLine(line, goaliesById.get(line.getGoalieId()),
+                        headshotFallback(game.getSeasonId(), abbreviation, line.getGoalieId())))
                 .toList();
-        return team == null ? new TeamSide(null, null, score, teamGoalies)
-                : new TeamSide(team.getAbbreviation(), team.getCommonName(), score, teamGoalies);
+        return new TeamSide(abbreviation, team == null ? null : team.getCommonName(), score, teamGoalies);
     }
 
-    private static GoalieLine goalieLine(GoalieGameStats line, Goalie goalie) {
-        return new GoalieLine(line.getGoalieId(), goalie == null ? null : goalie.displayName(),
-                goalie == null ? null : goalie.getHeadshot(), Boolean.TRUE.equals(line.getIsStarter()),
-                line.getDecision(), line.getShotsAgainst(), line.getSaves(), line.getGoalsAgainst(), line.getSavePctg());
+    private static GoalieLine goalieLine(GoalieGameStats line, Goalie goalie, String fallbackHeadshot) {
+        String headshot = goalie == null || goalie.getHeadshot() == null ? fallbackHeadshot : goalie.getHeadshot();
+        return new GoalieLine(line.getGoalieId(), goalie == null ? null : goalie.displayName(), headshot,
+                Boolean.TRUE.equals(line.getIsStarter()), line.getDecision(), line.getShotsAgainst(), line.getSaves(),
+                line.getGoalsAgainst(), line.getSavePctg());
+    }
+
+    // The NHL's standard headshot location, for goalies whose profile we haven't stored (e.g. call-ups).
+    private static String headshotFallback(String seasonId, String team, Long goalieId) {
+        return team == null ? null : "https://assets.nhle.com/mugs/nhl/" + seasonId + "/" + team + "/" + goalieId + ".png";
     }
 
     private static boolean playedIn(String abbreviation, Team team) {
@@ -126,10 +136,11 @@ public class GameService {
 
     /**
      * x and y are NHL rink coordinates in feet; attackedNetX (+89 or -89) is the net the shot was aimed at.
-     * Periods 1-3 are regulation and 4 is overtime.
+     * zone and distanceFeet use the same rules as every other zone stat (ShotZone). Periods 1-3 are
+     * regulation and 4 is overtime.
      */
-    public record Shot(Long goalieId, Integer x, Integer y, Integer attackedNetX, boolean goal, String shooter,
-            String shotType, Integer period, String timeInPeriod) { }
+    public record Shot(Long goalieId, Integer x, Integer y, Integer attackedNetX, String zone, int distanceFeet,
+            boolean goal, String shooter, String shotType, Integer period, String timeInPeriod) { }
 
     public record GameDetail(GameSummary game, List<Shot> shots) { }
 }
