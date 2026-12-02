@@ -11,12 +11,52 @@ on:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
-      - name: Trigger the overnight refresh
+      - name: Run the refresh and wait for it to finish
         env:
           REFRESH_URL: ${{ secrets.RENDER_REFRESH_URL }}
           REFRESH_SECRET: ${{ secrets.NHL_REFRESH_SECRET }}
         run: |
-          curl --fail-with-body --retry 4 --retry-all-errors --connect-timeout 20 --max-time 180 \
-            --request POST "${REFRESH_URL}/api/internal/refresh" \
-            --header "X-Refresh-Secret: ${REFRESH_SECRET}"
+          set -euo pipefail
+          started_after=$(date -u +%Y-%m-%dT%H:%M:%S)
+
+          # Calls the API and sets $code and $body. A timeout leaves code 000.
+          call() {
+            local response
+            response=$(curl --silent --show-error --connect-timeout 20 --write-out '\n%{http_code}' "$@" \
+              --header "X-Refresh-Secret: ${REFRESH_SECRET}" || true)
+            code=${response##*$'\n'}
+            body=${response%$'\n'*}
+          }
+
+          # The refresh runs inside this request. On a normal night it finishes within the
+          # minute; a long import keeps going on the server after we hang up. A retry while
+          # it runs gets 202: a refresh is already running.
+          call --retry 4 --retry-all-errors --max-time 60 --request POST "${REFRESH_URL}/api/internal/refresh"
+          echo "Start: HTTP ${code} ${body}"
+          case "$code" in
+            200) [ "$(jq -r .status <<<"$body")" = SUCCESS ] && exit 0 || exit 1 ;;
+            202) started_after="" ;;  # wait for the refresh that was already running
+            403) echo "The refresh secret was rejected."; exit 1 ;;
+          esac
+
+          # Checking once a minute also keeps Render's free tier from putting the server to
+          # sleep halfway through, which used to cut every long import short.
+          deadline=$((SECONDS + 110 * 60))
+          while (( SECONDS < deadline )); do
+            sleep 60
+            call --max-time 30 "${REFRESH_URL}/api/internal/refresh/latest"
+            [ "$code" = 403 ] && { echo "The refresh secret was rejected."; exit 1; }
+            status=""
+            if [ "$code" = 200 ]; then
+              status=$(jq -r --arg after "$started_after" 'select(.startedAt >= $after) | .status' <<<"$body")
+            fi
+            echo "$(date -u +%H:%M) ${status:-waiting}"
+            case "$status" in
+              SUCCEEDED) echo "$body"; exit 0 ;;
+              FAILED|PARTIAL) echo "$body"; exit 1 ;;
+            esac
+          done
+          echo "The refresh was still running after 110 minutes."
+          exit 1

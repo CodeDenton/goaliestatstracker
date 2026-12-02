@@ -2,12 +2,13 @@ package com.creasevision.api.scheduler;
 
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import com.creasevision.api.ingestion.NhlImportProperties;
 import com.creasevision.api.ingestion.NhlIngestionService;
 
+// The nightly refresh is triggered by the GitHub Actions workflow, not a timer in here: on Render's
+// free tier the server is asleep at night unless something calls it.
 @Component
 public class NHLScheduler {
 
@@ -24,11 +25,5 @@ public class NHLScheduler {
         if (properties.isRefreshOnStartup()) {
             ingestionService.refreshCurrentSeason();
         }
-    }
-
-    /** Runs nightly at 1:00 AM Vancouver time, after the prior NHL night is complete. */
-    @Scheduled(cron = "${nhl.refresh.cron}", zone = "${nhl.refresh.zone}")
-    public void refreshNightly() {
-        ingestionService.refreshCurrentSeason();
     }
 }
