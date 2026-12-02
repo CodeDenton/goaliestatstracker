@@ -11,12 +11,39 @@ on:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     steps:
-      - name: Trigger the overnight refresh
+      - name: Run the refresh and wait for it to finish
         env:
           REFRESH_URL: ${{ secrets.RENDER_REFRESH_URL }}
           REFRESH_SECRET: ${{ secrets.NHL_REFRESH_SECRET }}
         run: |
-          curl --fail-with-body --retry 4 --retry-all-errors --connect-timeout 20 --max-time 180 \
+          set -euo pipefail
+          started_after=$(date -u +%Y-%m-%dT%H:%M:%S)
+
+          # The refresh runs inside this request and can take over an hour. Hang up after a
+          # minute; the server keeps working. A retry while it runs just says it's in progress.
+          curl --silent --show-error --retry 4 --retry-all-errors --connect-timeout 20 --max-time 60 \
             --request POST "${REFRESH_URL}/api/internal/refresh" \
-            --header "X-Refresh-Secret: ${REFRESH_SECRET}"
+            --header "X-Refresh-Secret: ${REFRESH_SECRET}" --output start.json || true
+          cat start.json 2>/dev/null || true
+          echo
+          # A refresh that was already running counts as this one.
+          if grep -q IN_PROGRESS start.json 2>/dev/null; then started_after=""; fi
+
+          # Checking once a minute also keeps Render's free tier from putting the server to
+          # sleep halfway through, which used to cut every long import short.
+          for minute in $(seq 1 110); do
+            sleep 60
+            latest=$(curl --silent --max-time 30 \
+              --header "X-Refresh-Secret: ${REFRESH_SECRET}" "${REFRESH_URL}/api/internal/refresh/latest" || true)
+            status=$(echo "$latest" | jq -r --arg after "$started_after" \
+              'if (.startedAt // "") >= $after then (.status // "") else "" end' 2>/dev/null || true)
+            echo "$(date -u +%H:%M) ${status:-waiting}"
+            case "$status" in
+              SUCCEEDED) echo "$latest"; exit 0 ;;
+              FAILED|PARTIAL) echo "$latest"; exit 1 ;;
+            esac
+          done
+          echo "The refresh was still running after 110 minutes."
+          exit 1
