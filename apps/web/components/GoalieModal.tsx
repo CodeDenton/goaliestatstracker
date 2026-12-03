@@ -1,6 +1,8 @@
 "use client"
 import { useState } from "react"
 import ZoneMapModel from "./ZoneMapModel"
+import GsaxTrend, { fmtGsax } from "./GsaxTrend"
+import { gsaxColor } from "./Goalie"
 
 
 interface GoalieModalProps {
@@ -58,6 +60,7 @@ const GoalieModal = ({ data, firstName, lastName, headshot, teamLogo, onClose }:
   const long = build(2)
 
   const shotLocationDetails = data?.shotLocationDetails ?? []
+  const gsax = data?.gsax
 
   let weakIdx = 0
   for (let i = 0; i < shotLocationDetails.length; i++) {
@@ -133,6 +136,20 @@ const GoalieModal = ({ data, firstName, lastName, headshot, teamLogo, onClose }:
 
           {/* Sidebar */}
           <div className="w-[200px] shrink-0 border-r border-line px-4 py-4 overflow-y-auto bg-paper">
+
+            {gsax && (
+              <>
+                <SectionHeader>Expected Goals</SectionHeader>
+                <p className="text-[10px] leading-snug text-muted mb-1">
+                  Goals an average goalie would have allowed on these shots, minus the goals allowed.
+                </p>
+                <StatBlock label="GSAx" value={fmtGsax(gsax.gsax)} color={gsaxColor(gsax.gsax)} />
+                {gsax.gsaxPer60 !== null && <StatBlock label="GSAx / 60" value={`${gsax.gsaxPer60 > 0 ? "+" : ""}${gsax.gsaxPer60.toFixed(2)}`} />}
+                <StatBlock label="Expected GA" value={gsax.expectedGoalsAgainst.toFixed(1)} />
+                <StatBlock label="Goals Against" value={gsax.goalsAgainst} />
+                <GsaxTrend games={gsax.games} />
+              </>
+            )}
 
             <SectionHeader>High Danger</SectionHeader>
             <StatBlock label="SV%" value={fmtSv(high.sv)} color={svColor(high.sv)} />

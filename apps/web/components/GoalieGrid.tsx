@@ -2,10 +2,19 @@
 import { useState } from "react"
 import Goalie from "./Goalie"
 
+// Below this many shots faced, save percentage and GSAx are mostly luck.
+const MIN_SHOTS = 150
+type GoalieStats = {
+  shotLocationSummary?: { goalsAgainst?: number; saves?: number }[]
+  gsax?: { gsax: number } | null
+}
+const shotsFaced = (g: GoalieStats) => (g.shotLocationSummary?.[0]?.goalsAgainst ?? 0) + (g.shotLocationSummary?.[0]?.saves ?? 0)
+
 const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
   const [selectedTeam, setSelectedTeam] = useState("ALL")
   const [search, setSearch] = useState("")
-  type SortOption = 'savePctg' | 'gaa' | 'gamesPlayed' | 'wins'
+  const [qualifiedOnly, setQualifiedOnly] = useState(true)
+  type SortOption = 'savePctg' | 'gsax' | 'gaa' | 'gamesPlayed' | 'wins'
 
   const [sortBy, setSortBy] = useState<SortOption>('savePctg')
 
@@ -13,13 +22,16 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
   const sortedGAA = [...(goalies ?? [])].sort((a: any, b: any) => (a.player.goalsAgainstAvg ?? 0) - (b.player.goalsAgainstAvg ?? 0))
   const sortedGP = [...(goalies ?? [])].sort((a: any, b: any) => (b.player.gamesPlayed ?? 0) - (a.player.gamesPlayed ?? 0))
   const sortedWins = [...(goalies ?? [])].sort((a: any, b: any) => (b.player.wins ?? 0) - (a.player.wins ?? 0))
-  const sortedGoalies = sortBy === 'savePctg' ? sortedSavePctg : sortBy === 'gaa' ? sortedGAA : sortBy == "wins" ? sortedWins : sortedGP;
+  // Goalies without GSAx yet (no scored shots) sort last.
+  const sortedGsax = [...(goalies ?? [])].sort((a: GoalieStats, b: GoalieStats) => (b.gsax?.gsax ?? -Infinity) - (a.gsax?.gsax ?? -Infinity))
+  const sortedGoalies = sortBy === 'savePctg' ? sortedSavePctg : sortBy === 'gsax' ? sortedGsax : sortBy === 'gaa' ? sortedGAA : sortBy == "wins" ? sortedWins : sortedGP;
 
   const teams = ["ALL", ...Array.from(
     new Set((goalies ?? []).map((g: any) => g.player?.team?.abbrev).filter(Boolean))
   ).sort()] as string[]
 
   const filtered = sortedGoalies
+    .filter((g: GoalieStats) => !qualifiedOnly || shotsFaced(g) >= MIN_SHOTS)
     .filter((g: any) => selectedTeam === "ALL" || g.player?.team?.abbrev === selectedTeam)
     .filter((g: any) => {
       const name = `${g.player?.firstName?.default} ${g.player?.lastName?.default}`.toLowerCase()
@@ -70,6 +82,16 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
             SV%
           </button>
           <button
+            onClick={() => setSortBy('gsax')}
+            className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
+              sortBy === 'gsax'
+                ? 'bg-cocoa border border-cocoa text-white'
+                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
+            }`}
+          >
+            GSAx
+          </button>
+          <button
             onClick={() => setSortBy('gaa')}
             className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
               sortBy === 'gaa'
@@ -100,6 +122,15 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
             WINS
           </button>
         </div>
+        <label className="ml-auto flex items-center gap-2 text-xs text-ink-soft cursor-pointer select-none">
+          <input
+            type="checkbox"
+            checked={qualifiedOnly}
+            onChange={(e) => setQualifiedOnly(e.target.checked)}
+            className="accent-cocoa"
+          />
+          {MIN_SHOTS}+ shots faced
+        </label>
       </div>
 
       {/* Team filter */}
