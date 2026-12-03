@@ -1,12 +1,11 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import { notFound } from "next/navigation"
-import GoalieAvatar from "@/components/games/GoalieAvatar"
+import ExpectedGoals from "@/components/games/ExpectedGoals"
+import GoalieRow from "@/components/games/GoalieRow"
 import ShotMap from "@/components/games/ShotMap"
 import TeamLogo from "@/components/games/TeamLogo"
-import {
-  decisionLabel, fetchGame, finalLabel, formatDay, formatPct, type GoalieLine, type TeamSide,
-} from "@/lib/games"
+import { fetchGame, finalLabel, formatDay, type TeamSide } from "@/lib/games"
 
 type Props = { params: Promise<{ gameId: string }> }
 
@@ -46,6 +45,7 @@ export default async function GamePage({ params }: Props) {
         <p className="text-[15px] text-muted">
           {finalLabel(game.lastPeriodType)} · {formatDay(game.gameDate)}
         </p>
+        <ExpectedGoals away={away} home={home} shots={detail.shots} />
       </section>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -77,29 +77,3 @@ const GoalieCard = ({ team, reverse = false }: { team: TeamSide; reverse?: boole
     ))}
   </section>
 )
-
-const GoalieRow = ({ goalie, team, reverse }: { goalie: GoalieLine; team: TeamSide; reverse: boolean }) => {
-  const decision = decisionLabel(goalie.decision)
-  return (
-    <div className={`flex items-center gap-4 ${reverse ? "flex-row-reverse text-right" : ""}`}>
-      <GoalieAvatar name={goalie.name} src={goalie.headshot} team={team.abbreviation} size={76} />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="text-[13px] font-medium text-muted">{team.name}{goalie.starter ? "" : " · relief"}</span>
-        <span className="text-[22px] font-bold tracking-tight">{goalie.name ?? "Unknown goalie"}</span>
-        <span className="text-sm text-ink-soft">
-          {goalie.saves ?? 0} saves on {goalie.shotsAgainst ?? 0} shots · {goalie.goalsAgainst ?? 0} GA
-        </span>
-      </div>
-      <div className="flex flex-col items-center gap-1.5">
-        <span className="font-mono text-3xl font-semibold">{formatPct(goalie.savePctg)}</span>
-        {decision && (
-          <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold tracking-wider ${
-            decision === "W" ? "bg-cocoa text-white" : "bg-sand text-cocoa"
-          }`}>
-            {decision}
-          </span>
-        )}
-      </div>
-    </div>
-  )
-}

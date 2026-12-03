@@ -1,5 +1,6 @@
 "use client"
 
+import { formatPct } from "@/lib/games"
 import { useState } from "react"
 
 interface ZoneMapModelProps {
@@ -182,7 +183,7 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
                   fontFamily="monospace"
                 >
                   {mode === 'save'
-                    ? noData ? "N/A" : `.${String(Math.round(pos.savePctg * 1000)).padStart(3, "0")}`
+                    ? noData ? "N/A" : formatPct(pos.savePctg)
                     : pos.shotNum === 0 ? "N/A" : `${pos.shotNum}`
                   }
                 </text>
@@ -231,7 +232,7 @@ const ZoneMapModel = ({ mode, isOpen, onClose, shotData, goalieInfo }: ZoneMapMo
                 ) : (
                   <>
                     <text x={tx + 12} y={ty + 38} fill="#f9fafb" fontSize="18" fontWeight="700" fontFamily="monospace">
-                      .{String(Math.round(hoveredData.savePctg * 1000)).padStart(3, "0")}
+                      {formatPct(hoveredData.savePctg)}
                     </text>
                     <line x1={tx + 12} y1={ty + 44} x2={tx + tw - 12} y2={ty + 44} stroke="#ffffff22" strokeWidth="1" />
                     <text x={tx + 12} y={ty + 56} fill="#d6ccc2" fontSize="7.5">

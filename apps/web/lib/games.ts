@@ -12,6 +12,8 @@ export type GoalieLine = {
   saves: number | null
   goalsAgainst: number | null
   savePctg: number | null
+  /** This game's goals saved above expected; null when none of the goalie's shots were scored. */
+  gsax: number | null
 }
 
 export type TeamSide = {
@@ -45,6 +47,8 @@ export type Shot = {
   shotType: string | null
   period: number | null
   timeInPeriod: string | null
+  /** The model's chance this shot went in; null when it wasn't scored. */
+  xg: number | null
 }
 
 export type GameDetail = { game: GameSummary; shots: Shot[] }

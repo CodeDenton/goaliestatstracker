@@ -43,6 +43,15 @@ The public Analyst endpoint calls Anthropic and must be protected by Vercel's Fi
 
 Save the rule, select **Review Changes**, and publish it. The route fails closed with a 503 response if Vercel cannot perform this check, so an absent or unavailable rule cannot result in an unprotected Anthropic request. The endpoint also accepts only a small, validated request body and limits conversation history to control prompt cost.
 
+## Web tests
+
+The website's tests use Vitest and Testing Library:
+
+```bash
+cd apps/web
+npm test
+```
+
 ## API tests
 
 The API uses JUnit 5, Mockito, and an in-memory H2 database for tests. The test configuration never connects to Supabase or calls the NHL API.
