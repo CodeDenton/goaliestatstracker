@@ -32,14 +32,16 @@ public class GameService {
     private final GoalieGameStatsRepository goalieStats;
     private final GoalieRepository goalies;
     private final ShotEventRepository shots;
+    private final GsaxService gsax;
 
     public GameService(GameRepository games, TeamRepository teams, GoalieGameStatsRepository goalieStats,
-            GoalieRepository goalies, ShotEventRepository shots) {
+            GoalieRepository goalies, ShotEventRepository shots, GsaxService gsax) {
         this.games = games;
         this.teams = teams;
         this.goalieStats = goalieStats;
         this.goalies = goalies;
         this.shots = shots;
+        this.gsax = gsax;
     }
 
     // Cleared after every NHL refresh (NhlIngestionService), so new games appear the next morning.
@@ -67,7 +69,7 @@ public class GameService {
                         ShotZone.classify(s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX()),
                         (int) Math.round(ShotZone.distance(s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX())),
                         "GOAL".equals(s.getOutcome()), s.getShooterName(), s.getShotType(), s.getPeriod(),
-                        s.getTimeInPeriod()))
+                        s.getTimeInPeriod(), s.getXg()))
                 .toList();
         Map<Integer, Team> gameTeams = byId(teams.findAllById(List.of(game.getHomeTeamId(), game.getAwayTeamId())));
         return new GameDetail(summaries(List.of(game), gameTeams).getFirst(), shotList);
@@ -89,6 +91,13 @@ public class GameService {
         }).toList();
     }
 
+    // This goalie's expected goals against and GSAx in this game, from the cached season figures.
+    private GsaxService.GameGsax gameGsax(Game game, Long goalieId) {
+        GsaxService.GoalieGsax season = gsax.season(game.getSeasonId()).get(goalieId);
+        return season == null ? null
+                : season.games().stream().filter(line -> line.gameId().equals(game.getId())).findFirst().orElse(null);
+    }
+
     private TeamSide side(Game game, Team team, Integer teamId, Integer score, List<GoalieGameStats> gameLines,
             Map<Long, Goalie> goaliesById) {
         String abbreviation = team == null ? null : team.getAbbreviation();
@@ -99,16 +108,19 @@ public class GameService {
                         || line.getTimeOnIceSeconds() != null && line.getTimeOnIceSeconds() > 0)
                 .sorted(Comparator.comparing((GoalieGameStats line) -> !Boolean.TRUE.equals(line.getIsStarter())))
                 .map(line -> goalieLine(line, goaliesById.get(line.getGoalieId()),
-                        headshotFallback(game.getSeasonId(), abbreviation, line.getGoalieId())))
+                        headshotFallback(game.getSeasonId(), abbreviation, line.getGoalieId()),
+                        gameGsax(game, line.getGoalieId())))
                 .toList();
         return new TeamSide(abbreviation, team == null ? null : team.getCommonName(), score, teamGoalies);
     }
 
-    private static GoalieLine goalieLine(GoalieGameStats line, Goalie goalie, String fallbackHeadshot) {
+    private static GoalieLine goalieLine(GoalieGameStats line, Goalie goalie, String fallbackHeadshot,
+            GsaxService.GameGsax xg) {
         String headshot = goalie == null || goalie.getHeadshot() == null ? fallbackHeadshot : goalie.getHeadshot();
         return new GoalieLine(line.getGoalieId(), goalie == null ? null : goalie.displayName(), headshot,
                 Boolean.TRUE.equals(line.getIsStarter()), line.getDecision(), line.getShotsAgainst(), line.getSaves(),
-                line.getGoalsAgainst(), line.getSavePctg());
+                line.getGoalsAgainst(), line.getSavePctg(), xg == null ? null : xg.expectedGoalsAgainst(),
+                xg == null ? null : xg.gsax());
     }
 
     // The NHL's standard headshot location, for goalies whose profile we haven't stored (e.g. call-ups).
@@ -131,16 +143,21 @@ public class GameService {
 
     public record TeamSide(String abbreviation, String name, Integer score, List<GoalieLine> goalies) { }
 
+    /**
+     * expectedGoalsAgainst and gsax are this game's, scaled like the season figures so GA plus GSAx equals xGA;
+     * both null when none of the goalie's shots were scored.
+     */
     public record GoalieLine(Long goalieId, String name, String headshot, boolean starter, String decision,
-            Integer shotsAgainst, Integer saves, Integer goalsAgainst, Double savePctg) { }
+            Integer shotsAgainst, Integer saves, Integer goalsAgainst, Double savePctg, Double expectedGoalsAgainst,
+            Double gsax) { }
 
     /**
      * x and y are NHL rink coordinates in feet; attackedNetX (+89 or -89) is the net the shot was aimed at.
      * zone and distanceFeet use the same rules as every other zone stat (ShotZone). Periods 1-3 are
-     * regulation and 4 is overtime.
+     * regulation and 4 is overtime. xg is the model's chance the shot went in; null when it wasn't scored.
      */
     public record Shot(Long goalieId, Integer x, Integer y, Integer attackedNetX, String zone, int distanceFeet,
-            boolean goal, String shooter, String shotType, Integer period, String timeInPeriod) { }
+            boolean goal, String shooter, String shotType, Integer period, String timeInPeriod, Double xg) { }
 
     public record GameDetail(GameSummary game, List<Shot> shots) { }
 }

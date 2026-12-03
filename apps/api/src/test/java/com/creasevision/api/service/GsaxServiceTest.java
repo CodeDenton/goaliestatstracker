@@ -50,6 +50,7 @@ class GsaxServiceTest {
         // Oldest game first, for the trend line.
         assertThat(first.games()).extracting(GsaxService.GameGsax::gameId).containsExactly(101L, 100L);
         assertThat(first.games()).extracting(GsaxService.GameGsax::gsax).containsExactly(-0.4, 1.4);
+        assertThat(first.games()).extracting(GsaxService.GameGsax::expectedGoalsAgainst).containsExactly(1.6, 2.4);
         assertThat(first.games()).extracting(GsaxService.GameGsax::seasonGsax).containsExactly(-0.4, 1.0);
         assertThat(season.get(2L).gsax()).isEqualTo(-1.0);
         assertThat(season.values().stream().mapToDouble(GsaxService.GoalieGsax::gsax).sum()).isCloseTo(0, within(1e-9));

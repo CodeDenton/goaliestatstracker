@@ -39,6 +39,7 @@ class AnalyticsApiIntegrationTest {
     @Autowired GameRepository games;
     @Autowired GoalieGameStatsRepository goalieStats;
     @Autowired ShotEventRepository shots;
+    @Autowired com.creasevision.api.xg.XgModel xgModel;
     private MockMvc mvc;
 
     @BeforeEach
@@ -51,7 +52,7 @@ class AnalyticsApiIntegrationTest {
         Game game = new Game(); game.setId(2025020001L); game.setSeasonId("20252026"); game.setGameDate(LocalDate.of(2026, 4, 10)); game.setGameType((short) 2); game.setHomeTeamId(home.getId()); game.setAwayTeamId(away.getId()); game.setHomeScore(3); game.setAwayScore(2); game.setGameState("OFF"); game.setLastPeriodType("OT"); game.setSourceName("test"); games.save(game);
         GoalieGameStats line = new GoalieGameStats(); line.setGameId(game.getId()); line.setGoalieId(goalie.getId()); line.setTeamId(home.getId()); line.setIsStarter(true); line.setDecision("W"); line.setShotsAgainst(30); line.setSaves(28); line.setGoalsAgainst(2); line.setSavePctg(28d / 30); line.setSourceName("test"); goalieStats.save(line);
         GoalieGameStats unused = new GoalieGameStats(); unused.setGameId(game.getId()); unused.setGoalieId(backup.getId()); unused.setTeamId(home.getId()); unused.setIsStarter(false); unused.setTimeOnIceSeconds(0); unused.setShotsAgainst(0); unused.setSaves(0); unused.setGoalsAgainst(0); unused.setSourceName("test"); goalieStats.save(unused);
-        ShotEvent shot = new ShotEvent(); shot.setGameId(game.getId()); shot.setSeasonId("20252026"); shot.setNhlEventId(1); shot.setGoalieId(goalie.getId()); shot.setDefendingTeamId(home.getId()); shot.setXCoordinate(80); shot.setYCoordinate(5); shot.setOutcome("SAVE"); shot.setAttackedNetX(89); shot.setShooterName("Connor McDavid"); shot.setShotType("wrist"); shot.setPeriod(2); shot.setTimeInPeriod("05:15"); shot.setSourceName("test"); shot.setSourceUpdatedAt(OffsetDateTime.now()); shots.save(shot);
+        ShotEvent shot = new ShotEvent(); shot.setGameId(game.getId()); shot.setSeasonId("20252026"); shot.setNhlEventId(1); shot.setGoalieId(goalie.getId()); shot.setDefendingTeamId(home.getId()); shot.setXCoordinate(80); shot.setYCoordinate(5); shot.setOutcome("SAVE"); shot.setAttackedNetX(89); shot.setShooterName("Connor McDavid"); shot.setShotType("wrist"); shot.setPeriod(2); shot.setTimeInPeriod("05:15"); shot.setXg(0.3); shot.setXgModel(xgModel.name()); shot.setSourceName("test"); shot.setSourceUpdatedAt(OffsetDateTime.now()); shots.save(shot);
     }
 
     @Test
@@ -83,7 +84,11 @@ class AnalyticsApiIntegrationTest {
                 .andExpect(jsonPath("$.shots[0].distanceFeet").value(10))
                 .andExpect(jsonPath("$.shots[0].goal").value(false))
                 .andExpect(jsonPath("$.shots[0].shooter").value("Connor McDavid"))
-                .andExpect(jsonPath("$.shots[0].timeInPeriod").value("05:15"));
+                .andExpect(jsonPath("$.shots[0].timeInPeriod").value("05:15"))
+                .andExpect(jsonPath("$.shots[0].xg").value(0.3))
+                // The only goalie with scored shots is the whole league, so the season scaling makes his GSAx 0.
+                .andExpect(jsonPath("$.game.home.goalies[0].gsax").value(0.0))
+                .andExpect(jsonPath("$.game.home.goalies[0].expectedGoalsAgainst").value(0.0));
         mvc.perform(get("/api/games/1"))
                 .andExpect(status().isNotFound());
     }

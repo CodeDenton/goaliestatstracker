@@ -75,8 +75,8 @@ public class GsaxService {
                 expected += gameExpected;
                 seconds += timeOnIce.getOrDefault(new Line(goalieId, row.gameId()), 0);
                 // The running total is rounded once from the exact sum, so the trend ends on the season figure.
-                gameLines.add(new GameGsax(row.gameId(), gameDates.get(row.gameId()), round(gameExpected - row.goals(), 2),
-                        round(expected - goalsAgainst, 2)));
+                gameLines.add(new GameGsax(row.gameId(), gameDates.get(row.gameId()), round(gameExpected, 2),
+                        round(gameExpected - row.goals(), 2), round(expected - goalsAgainst, 2)));
             }
             double gsax = expected - goalsAgainst;
             result.put(goalieId, new GoalieGsax(shotsFaced, round(expected, 2), goalsAgainst, round(gsax, 2),
@@ -90,8 +90,8 @@ public class GsaxService {
         return Math.round(value * factor) / factor;
     }
 
-    /** One game's GSAx and the season total after it, for the season trend. */
-    public record GameGsax(Long gameId, LocalDate gameDate, double gsax, double seasonGsax) {
+    /** One game's expected goals against and GSAx (both season-scaled), and the season GSAx after it. */
+    public record GameGsax(Long gameId, LocalDate gameDate, double expectedGoalsAgainst, double gsax, double seasonGsax) {
     }
 
     /** A goalie's season: shots with xG, expected and actual goals against, GSAx, GSAx per 60 minutes, and each game. */
