@@ -23,7 +23,7 @@ class GoalieServiceIntegrationTest {
 
     @Test
     void mapsLazyShotCollectionsWhileOpenInViewIsDisabled() {
-        Goalie goalie = new Goalie(); goalie.setId(9001L); goalie.setFirstName("Test"); goalie.setLastName("Goalie");
+        Goalie goalie = new Goalie(); goalie.setId(9001L); goalie.setFirstName("Test"); goalie.setLastName("Goalie"); goalie.setGamesPlayed(12); // listed only once they've played
         ShotLocationSummary summary = new ShotLocationSummary(); summary.setGoalie(goalie); summary.setLocationCode("ALL"); summary.setSaves(20); summary.setGoalsAgainst(2);
         ShotLocationDetail detail = new ShotLocationDetail(); detail.setGoalie(goalie); detail.setArea("SLOT"); detail.setSaves(5);
         goalie.setShotLocationSummary(List.of(summary)); goalie.setShotLocationDetails(List.of(detail));
