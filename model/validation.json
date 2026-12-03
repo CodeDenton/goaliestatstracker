@@ -1,5 +1,5 @@
 {
-  "model": "xg-xgboost-v1",
+  "model": "xgb-f31c4d5777b6",
   "trainedOn": "2026-12-03",
   "seasons": [
     "20232024",

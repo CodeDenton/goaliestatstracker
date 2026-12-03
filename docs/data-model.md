@@ -23,7 +23,7 @@ model_versions
 - `goalie_season_stats` stores one season-stat line per stint.
 - `games` and `goalie_game_stats` support future game logs and per-game goalie views.
 - `shot_zone_aggregates` supports both season and game shot-zone summaries, without committing to raw event storage before the source is validated.
-- `shot_events` stores every shot on goal (never missed or blocked shots, and never shootout attempts) with its location, the net attacked, shooter, shot type, period and time. For the expected-goals model it also stores the NHL situation code (skaters and goalies on the ice) and the play just before the shot in the same period: its type, location, seconds before the shot, and whether the shooting team made it.
+- `shot_events` stores every shot on goal (never missed or blocked shots, and never shootout attempts) with its location, the net attacked, shooter, shot type, period and time. For the expected-goals model it also stores the NHL situation code (skaters and goalies on the ice) and the play just before the shot in the same period: its type, location, seconds before the shot, and whether the shooting team made it. `xg` is the shot's expected goals and `xg_model` names the model that scored it (see [model/README.md](../model/README.md)).
 - `data_sources`, `import_runs`, and `model_versions` make imports and calculated metrics attributable and observable.
 
 ## Migration and deployment behavior

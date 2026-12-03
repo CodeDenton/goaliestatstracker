@@ -61,7 +61,17 @@ The model in `xg-model.json` is then refit on all three seasons.
 
 4. Run the feature tests: `model/.venv/bin/python -m unittest discover model`.
 
-The API will compute these same features in Java to score shots. Change a feature here and that copy must change too, or its xG values will be wrong. `xg-model.json` includes 25 test shots with their feature values and expected xG, for the API's tests to check against.
+If you change a feature, make the same change in `XgFeatures.java`. `train_xg.py` writes about 40 test shots into `xg-model.json`, picked to cover every feature, so `XgModelTest` can check the two match (`model/parity.py` regenerates them without retraining).
+
+## How the API uses it
+
+`XgModel` loads `xg-model.json` at startup, and `XgFeatures` is a line-for-line Java copy of `features.py`.
+
+- **New shots** are scored as they are imported.
+- **Stored shots** are scored by the nightly refresh: it scores every shot whose `xg_model` is not the current model's name.
+- **After retraining**, the trees and their name change. The next refresh then rescores every stored shot with the new model.
+
+`XgModelTest` rebuilds the features for every test shot in `xg-model.json` and checks both the features and the xG against Python's. If the Java and Python features ever disagree, the API's tests fail.
 
 ## Reading the validation numbers
 

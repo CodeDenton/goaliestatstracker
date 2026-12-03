@@ -45,6 +45,10 @@ public class ShotEvent {
     @Column(name = "previous_y_coordinate")
     private Integer previousYCoordinate;
     private Integer secondsSincePrevious;
+    // The chance this shot went in; null when the model leaves it out (penalty shots, unknown net).
+    private Double xg;
+    // The model that scored it; null until scored.
+    private String xgModel;
     private String sourceName;
     private OffsetDateTime sourceUpdatedAt;
 }
