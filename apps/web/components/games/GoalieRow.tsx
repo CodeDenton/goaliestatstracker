@@ -14,7 +14,7 @@ const GoalieRow = ({ goalie, team, reverse }: { goalie: GoalieLine; team: TeamSi
           {goalie.saves ?? 0} saves on {goalie.shotsAgainst ?? 0} shots · {goalie.goalsAgainst ?? 0} GA
         </span>
         {goalie.gsax != null && (
-          <span className="text-sm font-semibold" style={{ color: gsaxColor(goalie.gsax) }}>
+          <span className="text-sm font-semibold" style={{ color: gsaxColor(goalie.gsax, "game") }}>
             {fmtGsax(goalie.gsax)} GSAx
           </span>
         )}

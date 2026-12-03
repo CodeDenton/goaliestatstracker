@@ -87,7 +87,8 @@ class AnalyticsApiIntegrationTest {
                 .andExpect(jsonPath("$.shots[0].timeInPeriod").value("05:15"))
                 .andExpect(jsonPath("$.shots[0].xg").value(0.3))
                 // The only goalie with scored shots is the whole league, so the season scaling makes his GSAx 0.
-                .andExpect(jsonPath("$.game.home.goalies[0].gsax").value(0.0));
+                .andExpect(jsonPath("$.game.home.goalies[0].gsax").value(0.0))
+                .andExpect(jsonPath("$.game.home.goalies[0].expectedGoalsAgainst").value(0.0));
         mvc.perform(get("/api/games/1"))
                 .andExpect(status().isNotFound());
     }

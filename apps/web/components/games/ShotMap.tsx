@@ -5,13 +5,13 @@ import { formatPct, periodLabel, ZONES, type Shot, type TeamSide } from "@/lib/g
 import { DANGER_LABELS, dangerOf, formatXg, type Danger } from "@/lib/danger"
 
 type Side = "away" | "home"
-type PlacedShot = Shot & { index: number; side: Side; left: number; top: number }
 
 // One look for each kind of dot, shared by the rink and the legend. Saves are coloured by danger,
 // white to yellow to red; goals are green and larger with a dark ring, so they stand out by size
 // as well as colour for readers who can't tell red from green. Every save keeps a dark outline so
 // the pale dots show on the ice.
 type DotKind = Danger | "goal" | "unknown"
+type PlacedShot = Shot & { index: number; side: Side; left: number; top: number; danger: Danger | null; kind: DotKind }
 const DOT: Record<DotKind, string> = {
   low: "h-3 w-3 border-2 border-ink-soft bg-white",
   medium: "h-3 w-3 border-2 border-ink-soft bg-[#f2b705]",
@@ -20,9 +20,7 @@ const DOT: Record<DotKind, string> = {
   unknown: "h-3 w-3 border-2 border-faint bg-line",
   goal: "h-[17px] w-[17px] border-2 border-white bg-[#14a37f] shadow-[0_0_0_1.5px_#0b5c47]",
 }
-const LEGEND: DotKind[] = ["low", "medium", "high", "goal"]
-const kindOf = (shot: Shot): DotKind => (shot.goal ? "goal" : dangerOf(shot.xg) ?? "unknown")
-const kindLabel = (kind: DotKind) => (kind === "goal" ? "Goal" : kind === "unknown" ? "Not rated" : DANGER_LABELS[kind])
+const LEGEND: Record<Danger | "goal", string> = { ...DANGER_LABELS, goal: "Goal" }
 
 // Most NHL shot types just need a capital letter; these read better renamed.
 const SHOT_TYPE_NAMES: Record<string, string> = {
@@ -40,7 +38,9 @@ function place(shot: Shot, index: number, side: Side): PlacedShot {
   const flip = aimedAt !== (side === "away" ? -89 : 89)
   const x = flip ? -shot.x : shot.x
   const y = flip ? -shot.y : shot.y
-  return { ...shot, index, side, left: ((x + 100) / 200) * 100, top: ((42.5 - y) / 85) * 100 }
+  const danger = dangerOf(shot.xg)
+  const kind: DotKind = shot.goal ? "goal" : danger ?? "unknown"
+  return { ...shot, index, side, left: ((x + 100) / 200) * 100, top: ((42.5 - y) / 85) * 100, danger, kind }
 }
 
 const sideName = (team: TeamSide) =>
@@ -58,7 +58,7 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
   const visible = useMemo(
     () => placed
       .filter((s) => period === null || (period === 4 ? isOvertime(s) : s.period === period))
-      .filter((s) => !highDangerOnly || dangerOf(s.xg) === "high"),
+      .filter((s) => !highDangerOnly || s.danger === "high"),
     [placed, period, highDangerOnly],
   )
   const goalieNames = useMemo(
@@ -81,10 +81,10 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
             <button
               key={s.index}
               type="button"
-              data-danger={kindOf(s)}
+              data-kind={s.kind}
               aria-label={[
                 `${s.goal ? "Goal" : "Save"} by ${s.shooter ?? "unknown shooter"}`,
-                dangerOf(s.xg) && `${DANGER_LABELS[dangerOf(s.xg)!].toLowerCase()}, ${formatXg(s.xg)} xG`,
+                s.danger && `${DANGER_LABELS[s.danger].toLowerCase()}, ${formatXg(s.xg)} xG`,
                 `${periodLabel(s.period)} ${s.timeInPeriod ?? ""}`.trim(),
               ].filter(Boolean).join(", ")}
               onMouseEnter={() => setSelected(s.index)}
@@ -94,7 +94,7 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
               onBlur={() => setSelected(null)}
               style={{ left: `${s.left}%`, top: `${s.top}%` }}
               className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa ${
-                s.goal ? `z-[2] ${DOT.goal}` : `z-[1] ${DOT[kindOf(s)]}`
+                `${s.goal ? "z-[2]" : "z-[1]"} ${DOT[s.kind]}`
               } ${selected === s.index ? "z-[3] shadow-[0_0_0_3px_var(--color-cocoa)]" : ""}`}
             />
           ))}
@@ -112,40 +112,24 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
           ) : (
           <div role="group" aria-label="Filter by period" className="flex flex-wrap gap-2">
             {periods.map((p) => (
-              <button
-                key={p ?? "all"}
-                type="button"
-                aria-pressed={period === p}
-                onClick={() => setPeriod(p)}
-                className={`h-10 rounded-full border px-4 text-sm font-semibold transition-colors ${
-                  period === p ? "border-cocoa bg-cocoa text-white" : "border-line-strong text-ink-soft hover:border-cocoa hover:text-ink"
-                }`}
-              >
+              <FilterPill key={p ?? "all"} pressed={period === p} onClick={() => setPeriod(p)}>
                 {p === null ? "All game" : periodLabel(p)}
-              </button>
+              </FilterPill>
             ))}
           </div>
           )}
           <div role="group" aria-label="Filter by danger" className="flex gap-2">
             {[false, true].map((only) => (
-              <button
-                key={String(only)}
-                type="button"
-                aria-pressed={highDangerOnly === only}
-                onClick={() => setHighDangerOnly(only)}
-                className={`h-10 rounded-full border px-4 text-sm font-semibold transition-colors ${
-                  highDangerOnly === only ? "border-cocoa bg-cocoa text-white" : "border-line-strong text-ink-soft hover:border-cocoa hover:text-ink"
-                }`}
-              >
+              <FilterPill key={String(only)} pressed={highDangerOnly === only} onClick={() => setHighDangerOnly(only)}>
                 {only ? "High danger only" : "All shots"}
-              </button>
+              </FilterPill>
             ))}
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-ink-soft">
           <ul aria-label="Legend" className="flex flex-wrap items-center gap-[18px]">
-            {LEGEND.map((kind) => (
-              <li key={kind} className="flex items-center gap-2"><span className={`rounded-full ${DOT[kind]}`} />{kindLabel(kind)}</li>
+            {Object.entries(LEGEND).map(([kind, label]) => (
+              <li key={kind} className="flex items-center gap-2"><span className={`rounded-full ${DOT[kind as DotKind]}`} />{label}</li>
             ))}
           </ul>
           <span className="text-muted">{visible.length} shots · {goals} {goals === 1 ? "goal" : "goals"}</span>
@@ -159,6 +143,19 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
     </div>
   )
 }
+
+const FilterPill = ({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: React.ReactNode }) => (
+  <button
+    type="button"
+    aria-pressed={pressed}
+    onClick={onClick}
+    className={`h-10 rounded-full border px-4 text-sm font-semibold transition-colors ${
+      pressed ? "border-cocoa bg-cocoa text-white" : "border-line-strong text-ink-soft hover:border-cocoa hover:text-ink"
+    }`}
+  >
+    {children}
+  </button>
+)
 
 // Sits above the dot, or below it near the top boards, and shifts inward near the side boards.
 const Tooltip = ({ shot, goalie }: { shot: PlacedShot; goalie: string | null }) => {
@@ -176,8 +173,8 @@ const Tooltip = ({ shot, goalie }: { shot: PlacedShot; goalie: string | null }) 
       <div className={`text-sm font-bold ${shot.goal ? "text-[#6ee7c5]" : "text-white"}`}>
         {shot.goal ? "GOAL" : "Save"}{shot.shooter ? ` · ${shot.shooter}` : ""}
       </div>
-      {shot.xg != null && (
-        <div className="mt-0.5 text-[13px] font-semibold text-white">{DANGER_LABELS[dangerOf(shot.xg)!]} · {formatXg(shot.xg)} xG</div>
+      {shot.danger && (
+        <div className="mt-0.5 text-[13px] font-semibold text-white">{DANGER_LABELS[shot.danger]} · {formatXg(shot.xg)} xG</div>
       )}
       <div className="mt-0.5 text-[13px] text-sand">
         {[

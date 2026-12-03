@@ -1,12 +1,15 @@
-import { expectedGoalsOn } from "@/lib/danger"
 import type { TeamSide } from "@/lib/games"
 
-type ShotXg = { goalieId: number; xg: number | null }
+// The expected goals a team's goalies faced: the other team's xG. Null until scored.
+const faced = (team: TeamSide) => {
+  const scored = team.goalies.filter((g) => g.expectedGoalsAgainst != null)
+  return scored.length === 0 ? null : scored.reduce((sum, g) => sum + g.expectedGoalsAgainst!, 0)
+}
 
-/** Each team's expected goals: the xG of the shots the other team's goalies faced. */
-const ExpectedGoals = ({ away, home, shots }: { away: TeamSide; home: TeamSide; shots: ShotXg[] }) => {
-  const awayXg = expectedGoalsOn(shots, new Set(home.goalies.map((g) => g.goalieId)))
-  const homeXg = expectedGoalsOn(shots, new Set(away.goalies.map((g) => g.goalieId)))
+/** Each team's expected goals, from the same season-scaled figures as each goalie's GSAx. */
+const ExpectedGoals = ({ away, home }: { away: TeamSide; home: TeamSide }) => {
+  const awayXg = faced(home)
+  const homeXg = faced(away)
   if (awayXg == null && homeXg == null) return null
   const show = (xg: number | null) => (xg == null ? "—" : xg.toFixed(1))
   return (

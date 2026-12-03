@@ -12,7 +12,8 @@ export type GoalieLine = {
   saves: number | null
   goalsAgainst: number | null
   savePctg: number | null
-  /** This game's goals saved above expected; null when none of the goalie's shots were scored. */
+  /** This game's expected goals against and GSAx, season-scaled so GA plus GSAx equals xGA; null until scored. */
+  expectedGoalsAgainst: number | null
   gsax: number | null
 }
 

@@ -45,7 +45,7 @@ export default async function GamePage({ params }: Props) {
         <p className="text-[15px] text-muted">
           {finalLabel(game.lastPeriodType)} · {formatDay(game.gameDate)}
         </p>
-        <ExpectedGoals away={away} home={home} shots={detail.shots} />
+        <ExpectedGoals away={away} home={home} />
       </section>
 
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
