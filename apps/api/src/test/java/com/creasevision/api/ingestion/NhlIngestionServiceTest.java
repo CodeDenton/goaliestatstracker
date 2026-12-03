@@ -35,6 +35,7 @@ class NhlIngestionServiceTest {
     @Mock private SeasonRepository seasons;
     @Mock private SeasonImportService seasonImport;
     @Mock private SeasonGameImportService gameImport;
+    @Mock private com.creasevision.api.xg.XgScoringService xg;
 
     private NhlIngestionService service;
 
@@ -44,7 +45,7 @@ class NhlIngestionServiceTest {
         properties.setSeason("20262027");
         properties.setSituation("2");
         when(importRuns.save(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> invocation.getArgument(0));
-        service = new NhlIngestionService(nhlGoalieClient, goalieRepository, properties, importRuns, seasons, seasonImport, gameImport);
+        service = new NhlIngestionService(nhlGoalieClient, goalieRepository, properties, importRuns, seasons, seasonImport, gameImport, xg);
     }
 
     @Test

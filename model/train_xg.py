@@ -7,6 +7,7 @@ predicts the latest one, then refits on every season. Writes the model the API r
 and the validation report to model/validation.json. See model/README.md.
 """
 import csv
+import hashlib
 import json
 import sys
 from datetime import date
@@ -17,6 +18,7 @@ import xgboost as xgb
 from sklearn.metrics import brier_score_loss, log_loss, roc_auc_score
 
 from features import FEATURES, features, is_modelled
+from parity import cases
 
 ROOT = Path(__file__).resolve().parent.parent
 MODEL_PATH = ROOT / "apps/api/src/main/resources/xg-model.json"
@@ -99,7 +101,8 @@ def margin(trees, base, row):
 
 
 def main(csv_path):
-    shots = [shot for shot in read_shots(csv_path) if is_modelled(shot)]
+    all_shots = list(read_shots(csv_path))
+    shots = [shot for shot in all_shots if is_modelled(shot)]
     x = np.array([[features(shot)[name] for name in FEATURES] for shot in shots], dtype=np.float32)
     y = np.array([shot["outcome"] == "GOAL" for shot in shots], dtype=int)
     seasons = np.array([shot["season_id"] for shot in shots])
@@ -132,25 +135,24 @@ def main(csv_path):
     raw = final.predict(x, output_margin=True)
     base = float(np.mean([raw[i] - margin(exported, 0.0, x[i]) for i in range(100)]))
 
-    # Check the exported trees reproduce XGBoost, and keep some shots for the API's own tests.
+    # Check the exported trees reproduce XGBoost.
     rng = np.random.default_rng(0)
     sample = rng.choice(len(x), size=2000, replace=False)
     worst = max(abs(margin(exported, base, x[i]) - raw[i]) for i in sample)
     if worst > 1e-4:
         sys.exit(f"Exported trees differ from XGBoost by {worst}.")
-    cases = [{"features": [float(v) for v in x[i]],
-              "xg": float(1 / (1 + np.exp(-margin(exported, base, x[i]))))} for i in sample[:25]]
 
     model = {
-        "name": "xg-xgboost-v1",
+        # A new name for every new model, so the API rescores stored shots after retraining.
+        "name": "xgb-" + hashlib.sha256(json.dumps([FEATURES, base, exported]).encode()).hexdigest()[:12],
         "trainedOn": date.today().isoformat(),
         "seasons": ordered,
         "shots": int(len(y)),
         "features": FEATURES,
         "base": base,
         "trees": exported,
-        "testCases": cases,
     }
+    model["testCases"] = cases(model, all_shots)
     MODEL_PATH.write_text(json.dumps(model, separators=(",", ":")) + "\n")
     VALIDATION_PATH.write_text(json.dumps({"model": model["name"], "trainedOn": model["trainedOn"],
                                            "seasons": ordered, "shots": model["shots"], "trees": trees,

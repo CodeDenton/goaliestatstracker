@@ -2,6 +2,7 @@ package com.creasevision.api.repository;
 
 import java.util.List;
 
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -15,6 +16,9 @@ public interface ShotEventRepository extends JpaRepository<ShotEvent, Long> {
     void deleteByGameId(Long gameId);
 
     List<ShotEvent> findByGameIdOrderByNhlEventIdAsc(Long gameId);
+
+    @Query("select s from ShotEvent s where s.xgModel is null or s.xgModel <> :model order by s.id")
+    List<ShotEvent> findUnscored(String model, Pageable page);
 
     List<ShotEvent> findByGoalieIdAndSeasonIdOrderByGameIdAscNhlEventIdAsc(Long goalieId, String seasonId);
 

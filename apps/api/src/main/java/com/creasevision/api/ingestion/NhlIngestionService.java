@@ -16,6 +16,7 @@ import com.creasevision.api.model.ImportRun;
 import com.creasevision.api.model.Season;
 import com.creasevision.api.repository.ImportRunRepository;
 import com.creasevision.api.repository.SeasonRepository;
+import com.creasevision.api.xg.XgScoringService;
 
 @Service
 public class NhlIngestionService {
@@ -29,6 +30,7 @@ public class NhlIngestionService {
     private final SeasonRepository seasons;
     private final SeasonImportService seasonImport;
     private final SeasonGameImportService gameImport;
+    private final XgScoringService xg;
     private final AtomicBoolean refreshRunning = new AtomicBoolean(false);
 
     public NhlIngestionService(
@@ -38,7 +40,8 @@ public class NhlIngestionService {
             ImportRunRepository importRuns,
             SeasonRepository seasons,
             SeasonImportService seasonImport,
-            SeasonGameImportService gameImport) {
+            SeasonGameImportService gameImport,
+            XgScoringService xg) {
         this.nhlGoalieClient = nhlGoalieClient;
         this.goalieRepository = goalieRepository;
         this.properties = properties;
@@ -46,6 +49,7 @@ public class NhlIngestionService {
         this.seasons = seasons;
         this.seasonImport = seasonImport;
         this.gameImport = gameImport;
+        this.xg = xg;
     }
 
     // A refresh changes the data behind every cached response, so drop them all when it finishes.
@@ -80,6 +84,10 @@ public class NhlIngestionService {
             }
 
             SeasonGameImportService.Result gameResult = gameImport.importSeason(properties.getSeason());
+            // New shots are scored as they are imported; this catches stored shots the current model has not
+            // scored. It runs before the failed-games check so one bad game never leaves the rest unscored.
+            int rescored = xg.scoreUnscoredShots();
+            if (rescored > 0) log.info("Scored expected goals for {} stored shots.", rescored);
             if (gameResult.failedGames() > 0) {
                 throw new IllegalStateException("Game-detail refresh failed for " + gameResult.failedGames() + " game(s).");
             }
