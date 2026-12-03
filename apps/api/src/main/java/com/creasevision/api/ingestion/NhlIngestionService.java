@@ -53,7 +53,7 @@ public class NhlIngestionService {
     }
 
     // A refresh changes the data behind every cached response, so drop them all when it finishes.
-    @CacheEvict(cacheNames = { "game-index", "goalie-compare" }, allEntries = true)
+    @CacheEvict(cacheNames = { "game-index", "goalie-compare", "goalie-gsax" }, allEntries = true)
     public ImportResult refreshCurrentSeason() {
         if (!refreshRunning.compareAndSet(false, true)) {
             return ImportResult.inProgress(properties.getSeason());

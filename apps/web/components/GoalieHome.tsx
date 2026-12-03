@@ -2,7 +2,7 @@ import GoalieGrid from "@/components/GoalieGrid"
 
 const Home = async () => {
   const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/goalies`, {
-    next: { revalidate: 604800 }, // once every 7 days
+    next: { revalidate: 3600 }, // hourly: GSAx changes with every nightly refresh
   })
 
   if (!res.ok) throw new Error(`API failed with ${res.status}`)

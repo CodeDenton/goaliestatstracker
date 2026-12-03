@@ -1,6 +1,7 @@
 "use client"
 import { useState } from "react"
 import GoalieModal from "./GoalieModal"
+import { fmtGsax, gsaxColor } from "@/lib/gsax"
 
 const fmtSv = (v: number) => v.toFixed(3).substring(1)
 const fmtGAA = (v: number) => v.toFixed(2)
@@ -55,6 +56,7 @@ const Goalie = ({ data, rank, sortBy }: any) => {
   const gaa = data?.player?.goalsAgainstAvg ?? 0
   const gp = data?.player?.gamesPlayed ?? 0
   const wins = data?.player?.wins ?? 0
+  const gsax = data?.gsax?.gsax as number | undefined
 
 
   return (
@@ -103,16 +105,18 @@ const Goalie = ({ data, rank, sortBy }: any) => {
         <div className="text-center mb-4">
           <div
             className="text-3xl font-bold tracking-tight tabular-nums"
-             style={{ color: sortBy === 'gaa' ? gaaColor(gaa) : sortBy === 'gamesPlayed' ? gpColor(gp) : sortBy === "savePctg" ? svColor(sv) : winsColor(wins)}}
+             style={{ color: sortBy === 'gsax' ? (gsax === undefined ? "#8f8279" : gsaxColor(gsax)) : sortBy === 'gaa' ? gaaColor(gaa) : sortBy === 'gamesPlayed' ? gpColor(gp) : sortBy === "savePctg" ? svColor(sv) : winsColor(wins)}}
           >
-            {sortBy === 'gaa'
+            {sortBy === 'gsax'
+              ? (gsax === undefined ? "—" : fmtGsax(gsax))
+              : sortBy === 'gaa'
               ? fmtGAA(gaa)
               : sortBy === 'gamesPlayed' ? gp
               : sortBy === 'wins' ? wins
               : fmtSv(sv)}
           </div>
           <div className="text-[9px] text-muted uppercase tracking-widest mt-1">
-            {sortBy === 'gaa' ? 'Goals Against Avg' : sortBy === 'savePctg' ? 'Save %' : sortBy === 'gamesPlayed' ? 'Games Played' : 'Wins'}
+            {sortBy === 'gsax' ? 'Goals Saved Above Expected' : sortBy === 'gaa' ? 'Goals Against Avg' : sortBy === 'savePctg' ? 'Save %' : sortBy === 'gamesPlayed' ? 'Games Played' : 'Wins'}
           </div>
         </div>
 

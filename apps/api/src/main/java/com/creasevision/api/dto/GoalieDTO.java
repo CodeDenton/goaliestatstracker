@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import com.creasevision.api.model.Goalie;
+import com.creasevision.api.service.GsaxService;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.Data;
@@ -14,6 +15,8 @@ public class GoalieDTO {
     private PlayerDTO player;
     private List<ShotSummaryDTO> shotLocationSummary;
     private List<ShotDetailDTO> shotLocationDetails;
+    // Goals saved above expected this season; null until the goalie has shots scored by the xG model.
+    private GsaxService.GoalieGsax gsax;
 
     @Data
     public static class PlayerDTO {
