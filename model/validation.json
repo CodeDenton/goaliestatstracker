@@ -1,0 +1,75 @@
+{
+  "model": "xg-xgboost-v1",
+  "trainedOn": "2026-12-03",
+  "seasons": [
+    "20232024",
+    "20242025",
+    "20252026"
+  ],
+  "shots": 225185,
+  "trees": 190,
+  "trainSeasons": [
+    "20232024",
+    "20242025"
+  ],
+  "testSeason": "20252026",
+  "testShots": 72525,
+  "auc": 0.771,
+  "locationOnlyAuc": 0.7191,
+  "logLoss": 0.2874,
+  "brierScore": 0.0841,
+  "expectedGoals": 7725.2,
+  "actualGoals": 7572,
+  "calibration": [
+    {
+      "shots": 7253,
+      "predicted": 0.0048,
+      "actual": 0.0041
+    },
+    {
+      "shots": 7253,
+      "predicted": 0.0159,
+      "actual": 0.0164
+    },
+    {
+      "shots": 7253,
+      "predicted": 0.0292,
+      "actual": 0.0288
+    },
+    {
+      "shots": 7253,
+      "predicted": 0.0437,
+      "actual": 0.0449
+    },
+    {
+      "shots": 7253,
+      "predicted": 0.0621,
+      "actual": 0.0627
+    },
+    {
+      "shots": 7252,
+      "predicted": 0.0888,
+      "actual": 0.0836
+    },
+    {
+      "shots": 7252,
+      "predicted": 0.1256,
+      "actual": 0.1264
+    },
+    {
+      "shots": 7252,
+      "predicted": 0.1661,
+      "actual": 0.1686
+    },
+    {
+      "shots": 7252,
+      "predicted": 0.2082,
+      "actual": 0.2013
+    },
+    {
+      "shots": 7252,
+      "predicted": 0.3208,
+      "actual": 0.3071
+    }
+  ]
+}

@@ -39,3 +39,8 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# xG training
+shots.csv
+__pycache__/
+model/.venv/
