@@ -2,6 +2,7 @@ package com.creasevision.api.service;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.creasevision.api.dto.GoalieDTO;
 import com.creasevision.api.ingestion.NhlImportProperties;
+import com.creasevision.api.model.Goalie;
 import com.creasevision.api.repository.GoalieRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -26,10 +28,7 @@ public class GoalieService {
         Map<Long, GsaxService.GoalieGsax> gsax = gsaxService.season(properties.getSeason());
         return goalieRepository.findAll()
                 .stream()
-                // The game importer also stores a bare id for every goalie a boxscore lists, including backups
-                // who never played. List goalies with NHL season stats or with shots faced this season; the
-                // second catches someone who has played but is not in the NHL's season stats yet.
-                .filter(goalie -> (goalie.getGamesPlayed() != null && goalie.getGamesPlayed() > 0) || gsax.containsKey(goalie.getId()))
+                .filter(goalie -> hasPlayed(goalie, gsax))
                 .map(goalie -> withGsax(GoalieDTO.fromEntity(goalie), gsax))
                 .collect(Collectors.toList());
     }
@@ -39,6 +38,12 @@ public class GoalieService {
         return goalieRepository.findById(id)
                 .map(goalie -> withGsax(GoalieDTO.fromEntity(goalie), gsaxService.season(properties.getSeason())))
                 .orElseThrow(() -> new RuntimeException("Goalie not found with id: " + id));
+    }
+
+    // The game importer stores a bare id for every goalie a boxscore lists, backups who never played included.
+    // Shots faced catch a goalie who has played but isn't in the NHL's season stats yet.
+    private static boolean hasPlayed(Goalie goalie, Map<Long, GsaxService.GoalieGsax> gsax) {
+        return Objects.requireNonNullElse(goalie.getGamesPlayed(), 0) > 0 || gsax.containsKey(goalie.getId());
     }
 
     private static GoalieDTO withGsax(GoalieDTO dto, Map<Long, GsaxService.GoalieGsax> gsax) {
