@@ -1,5 +1,6 @@
 package com.creasevision.api.ingestion;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,14 +22,15 @@ import com.creasevision.api.repository.SeasonRepository;
 import com.creasevision.api.repository.GoalieGameStatsRepository;
 import com.creasevision.api.repository.TeamRepository;
 import com.creasevision.api.repository.ShotZoneAggregateRepository;
+import com.creasevision.api.repository.ShotEventBatchWriter;
 import com.creasevision.api.repository.ShotEventRepository;
 import com.creasevision.api.xg.XgScoringService;
 import java.time.OffsetDateTime;
 
 @Service
 public class GameImportService {
-    private final NhlGoalieClient nhl; private final GameRepository games; private final SeasonRepository seasons; private final TeamRepository teams; private final GoalieGameStatsRepository goalieStats; private final GoalieProfileStore profiles; private final ShotZoneAggregateRepository zones; private final ShotEventRepository shotEvents; private final XgScoringService xg; private final TransactionOperations transactions;
-    public GameImportService(NhlGoalieClient nhl, GameRepository games, SeasonRepository seasons, TeamRepository teams, GoalieGameStatsRepository goalieStats, GoalieProfileStore profiles, ShotZoneAggregateRepository zones, ShotEventRepository shotEvents, XgScoringService xg, TransactionOperations transactions) { this.nhl=nhl; this.games=games; this.seasons=seasons; this.teams=teams; this.goalieStats=goalieStats; this.profiles=profiles; this.zones=zones; this.shotEvents=shotEvents; this.xg=xg; this.transactions=transactions; }
+    private final NhlGoalieClient nhl; private final GameRepository games; private final SeasonRepository seasons; private final TeamRepository teams; private final GoalieGameStatsRepository goalieStats; private final GoalieProfileStore profiles; private final ShotZoneAggregateRepository zones; private final ShotEventRepository shotEvents; private final ShotEventBatchWriter shotWriter; private final XgScoringService xg; private final TransactionOperations transactions;
+    public GameImportService(NhlGoalieClient nhl, GameRepository games, SeasonRepository seasons, TeamRepository teams, GoalieGameStatsRepository goalieStats, GoalieProfileStore profiles, ShotZoneAggregateRepository zones, ShotEventRepository shotEvents, ShotEventBatchWriter shotWriter, XgScoringService xg, TransactionOperations transactions) { this.nhl=nhl; this.games=games; this.seasons=seasons; this.teams=teams; this.goalieStats=goalieStats; this.profiles=profiles; this.zones=zones; this.shotEvents=shotEvents; this.shotWriter=shotWriter; this.xg=xg; this.transactions=transactions; }
     // Fetch outside the transaction so slow NHL responses never hold a database connection;
     // then write everything, including the game's completion marker, in one transaction.
     public int importGame(long gameId) {
@@ -50,7 +52,11 @@ public class GameImportService {
         totals.forEach((key,count)->{ int saves=count[0]-count[1]; ShotZoneAggregate zone=new ShotZoneAggregate(); zone.setGoalieId(key.goalieId()); zone.setSeasonId(first.seasonId()); zone.setGameId(gameId); zone.setTeamId(teamFor.apply(key.team()).getId()); zone.setScope("GAME"); zone.setZoneCode(key.zone()); zone.setShotsAgainst(count[0]); zone.setSaves(saves); zone.setGoalsAgainst(count[1]); zone.setSavePctg((double)saves/count[0]); zone.setSourceName("NHL API"); zones.save(zone); });
         // Replace the game's shots too, so plays the NHL removed, or that we no longer store, don't linger.
         shotEvents.deleteByGameId(gameId);
-        for(NhlShotEventRow row:shots) { Team team=teamFor.apply(row.defendingTeam()); ShotEvent event=new ShotEvent(); event.setGameId(gameId); event.setSeasonId(row.seasonId()); event.setNhlEventId(row.eventId()); event.setGoalieId(row.goalieId()); event.setDefendingTeamId(team.getId()); event.setXCoordinate(row.xCoordinate()); event.setYCoordinate(row.yCoordinate()); event.setOutcome(row.goal()?"GOAL":"SAVE"); event.setAttackedNetX(row.attackedNetX()); event.setShooterName(row.shooterName()); event.setShotType(row.shotType()); event.setPeriod(row.period()); event.setTimeInPeriod(row.timeInPeriod()); event.setShooterId(row.shooterId()); event.setSituationCode(row.situationCode()); applyPreviousPlay(event,row.previousPlay()); xg.score(event,game); event.setSourceName("NHL API"); event.setSourceUpdatedAt(OffsetDateTime.now()); shotEvents.save(event); }
+        List<ShotEvent> events=new ArrayList<>();
+        for(NhlShotEventRow row:shots) { Team team=teamFor.apply(row.defendingTeam()); ShotEvent event=new ShotEvent(); event.setGameId(gameId); event.setSeasonId(row.seasonId()); event.setNhlEventId(row.eventId()); event.setGoalieId(row.goalieId()); event.setDefendingTeamId(team.getId()); event.setXCoordinate(row.xCoordinate()); event.setYCoordinate(row.yCoordinate()); event.setOutcome(row.goal()?"GOAL":"SAVE"); event.setAttackedNetX(row.attackedNetX()); event.setShooterName(row.shooterName()); event.setShotType(row.shotType()); event.setPeriod(row.period()); event.setTimeInPeriod(row.timeInPeriod()); event.setShooterId(row.shooterId()); event.setSituationCode(row.situationCode()); applyPreviousPlay(event,row.previousPlay()); xg.score(event,game); event.setSourceName("NHL API"); event.setSourceUpdatedAt(OffsetDateTime.now()); events.add(event); }
+        // The shots go in one JDBC batch, which bypasses Hibernate: write its pending rows (the game, goalies) first.
+        shotEvents.flush();
+        shotWriter.insertAll(events);
         return rows.size();
     }
     private void applyPreviousPlay(ShotEvent event, NhlShotEventRow.PreviousPlay previous) {
