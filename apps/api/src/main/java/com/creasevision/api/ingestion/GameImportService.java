@@ -49,8 +49,18 @@ public class GameImportService {
         totals.forEach((key,count)->{ int saves=count[0]-count[1]; ShotZoneAggregate zone=new ShotZoneAggregate(); zone.setGoalieId(key.goalieId()); zone.setSeasonId(first.seasonId()); zone.setGameId(gameId); zone.setTeamId(teamFor.apply(key.team()).getId()); zone.setScope("GAME"); zone.setZoneCode(key.zone()); zone.setShotsAgainst(count[0]); zone.setSaves(saves); zone.setGoalsAgainst(count[1]); zone.setSavePctg((double)saves/count[0]); zone.setSourceName("NHL API"); zones.save(zone); });
         // Replace the game's shots too, so plays the NHL removed, or that we no longer store, don't linger.
         shotEvents.deleteByGameId(gameId);
-        for(NhlShotEventRow row:shots) { Team team=teamFor.apply(row.defendingTeam()); ShotEvent event=new ShotEvent(); event.setGameId(gameId); event.setSeasonId(row.seasonId()); event.setNhlEventId(row.eventId()); event.setGoalieId(row.goalieId()); event.setDefendingTeamId(team.getId()); event.setXCoordinate(row.xCoordinate()); event.setYCoordinate(row.yCoordinate()); event.setOutcome(row.goal()?"GOAL":"SAVE"); event.setAttackedNetX(row.attackedNetX()); event.setShooterName(row.shooterName()); event.setShotType(row.shotType()); event.setPeriod(row.period()); event.setTimeInPeriod(row.timeInPeriod()); event.setSourceName("NHL API"); event.setSourceUpdatedAt(OffsetDateTime.now()); shotEvents.save(event); }
+        for(NhlShotEventRow row:shots) { Team team=teamFor.apply(row.defendingTeam()); ShotEvent event=new ShotEvent(); event.setGameId(gameId); event.setSeasonId(row.seasonId()); event.setNhlEventId(row.eventId()); event.setGoalieId(row.goalieId()); event.setDefendingTeamId(team.getId()); event.setXCoordinate(row.xCoordinate()); event.setYCoordinate(row.yCoordinate()); event.setOutcome(row.goal()?"GOAL":"SAVE"); event.setAttackedNetX(row.attackedNetX()); event.setShooterName(row.shooterName()); event.setShotType(row.shotType()); event.setPeriod(row.period()); event.setTimeInPeriod(row.timeInPeriod()); applyContext(event,row.context()); event.setSourceName("NHL API"); event.setSourceUpdatedAt(OffsetDateTime.now()); shotEvents.save(event); }
         return rows.size();
+    }
+    private void applyContext(ShotEvent event, NhlShotEventRow.ShotContext context) {
+        if (context == null) return;
+        event.setShooterId(context.shooterId());
+        event.setSituationCode(context.situationCode());
+        event.setPreviousEventType(context.previousEventType());
+        event.setPreviousEventSameTeam(context.previousEventSameTeam());
+        event.setPreviousXCoordinate(context.previousXCoordinate());
+        event.setPreviousYCoordinate(context.previousYCoordinate());
+        event.setSecondsSincePrevious(context.secondsSincePrevious());
     }
     private Team team(String abbreviation) { Team team=teams.findByAbbreviation(abbreviation).orElseGet(Team::new); team.setAbbreviation(abbreviation); if(team.getCommonName()==null) team.setCommonName(abbreviation); return teams.save(team); }
     private void season(String id) { if (!seasons.existsById(id)) { int year=Integer.parseInt(id.substring(0,4)); Season season=new Season(); season.setId(id); season.setDisplayName(year+"-"+String.format("%02d",(year+1)%100)); season.setStartsOn(java.time.LocalDate.of(year,10,1)); season.setEndsOn(java.time.LocalDate.of(year+1,6,30)); season.setCurrent(false); seasons.save(season); } }

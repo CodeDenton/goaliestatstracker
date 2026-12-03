@@ -13,5 +13,18 @@ public record NhlShotEventRow(
         String shooterName,
         String shotType,
         Integer period,
-        String timeInPeriod) {
+        String timeInPeriod,
+        ShotContext context) {
+
+    /** Expected-goals inputs. The previous-event fields are null for the first play of a period. */
+    public record ShotContext(
+            Long shooterId,
+            String situationCode,
+            String previousEventType,
+            Boolean previousEventSameTeam,
+            Integer previousXCoordinate,
+            Integer previousYCoordinate,
+            Integer secondsSincePrevious) {
+        public static final ShotContext NONE = new ShotContext(null, null, null, null, null, null, null);
+    }
 }

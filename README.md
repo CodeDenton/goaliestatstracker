@@ -87,4 +87,11 @@ cd apps/api
 ./mvnw spring-boot:run -Dspring-boot.run.arguments="--nhl.import-game-id=2025020001"
 ```
 
+To import every finished regular-season game of a season, with its shots, run this against a local database. Expected-goals training uses 2023-24 through 2025-26, one season per run. It resumes where it stopped, skipping games already imported:
+
+```bash
+cd apps/api
+./mvnw spring-boot:run -Dspring-boot.run.arguments="--nhl.import-game-season=20232024"
+```
+
 Historical imports use NHL regular-season goalie/team-split rows. Each row is upserted as one goalie-team stint, so traded goalies retain a separate statistical line for every team.

@@ -34,6 +34,17 @@ public class ShotEvent {
     // 1-3 are regulation, 4 and up overtime. Shootout attempts are never stored.
     private Integer period;
     private String timeInPeriod;
+    // Expected-goals inputs. situationCode: away goalie in net, away skaters, home skaters, home goalie in net.
+    private Long shooterId;
+    private String situationCode;
+    // The play just before the shot in the same period; all null for a period's first play.
+    private String previousEventType;
+    private Boolean previousEventSameTeam;
+    @Column(name = "previous_x_coordinate")
+    private Integer previousXCoordinate;
+    @Column(name = "previous_y_coordinate")
+    private Integer previousYCoordinate;
+    private Integer secondsSincePrevious;
     private String sourceName;
     private OffsetDateTime sourceUpdatedAt;
 }

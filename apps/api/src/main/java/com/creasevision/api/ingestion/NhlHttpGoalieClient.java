@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -37,6 +38,10 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
             "EDM", "FLA", "LAK", "MIN", "MTL", "NJD", "NSH", "NYI", "NYR", "OTT",
             "PHI", "PIT", "SEA", "SJS", "STL", "TBL", "TOR", "UTA", "VAN", "VGK",
             "WPG", "WSH");
+    // Play-by-play bookkeeping, not action on the ice. A stoppage is always followed by a faceoff,
+    // so skipping these never hides what led to a shot.
+    private static final Set<String> NOT_GAME_ACTION = Set.of(
+            "period-start", "period-end", "game-end", "stoppage", "delayed-penalty", "shootout-complete", "game-official");
 
     private final HttpClient httpClient;
     private final ObjectMapper objectMapper;
@@ -167,8 +172,12 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
                     + spot.path("lastName").path("default").asText("")).trim());
         }
 
+        JsonNode previous = null;
         for (JsonNode play : game.path("plays")) {
             String type = play.path("typeDescKey").asText();
+            if (NOT_GAME_ACTION.contains(type)) continue;
+            JsonNode lastPlay = previous;
+            previous = play;
             if (!type.equals("shot-on-goal") && !type.equals("goal")) continue;
             // Shootout attempts never count toward save percentage.
             JsonNode period = play.path("periodDescriptor");
@@ -185,9 +194,36 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
                     details.path("xCoord").asInt(), details.path("yCoord").asInt(), type.equals("goal"),
                     ShotZone.attackedNetX(play.path("homeTeamDefendingSide").asText(null), shooterIsHome),
                     names.get(shooter), textOrNull(details, "shotType"), integerOrNull(period, "number"),
-                    textOrNull(play, "timeInPeriod")));
+                    textOrNull(play, "timeInPeriod"),
+                    shotContext(play, lastPlay, shooter > 0 ? shooter : null)));
         }
         return events;
+    }
+
+    private NhlShotEventRow.ShotContext shotContext(JsonNode shot, JsonNode previous, Long shooterId) {
+        String situation = textOrNull(shot, "situationCode");
+        Integer shotSeconds = secondsInPeriod(shot);
+        boolean samePeriod = previous != null && shotSeconds != null
+                && previous.path("periodDescriptor").path("number").asInt(-1) == shot.path("periodDescriptor").path("number").asInt(-2);
+        Integer previousSeconds = samePeriod ? secondsInPeriod(previous) : null;
+        if (!samePeriod || previousSeconds == null) {
+            return new NhlShotEventRow.ShotContext(shooterId, situation, null, null, null, null, null);
+        }
+        JsonNode details = previous.path("details");
+        // The NHL credits each event to a team: the shooter's for shots (blocked ones too), the hitter's for hits,
+        // the winner's for faceoffs.
+        Boolean sameTeam = details.hasNonNull("eventOwnerTeamId")
+                ? details.path("eventOwnerTeamId").asInt() == shot.path("details").path("eventOwnerTeamId").asInt()
+                : null;
+        return new NhlShotEventRow.ShotContext(shooterId, situation, previous.path("typeDescKey").asText(), sameTeam,
+                integerOrNull(details, "xCoord"), integerOrNull(details, "yCoord"), Math.max(0, shotSeconds - previousSeconds));
+    }
+
+    private Integer secondsInPeriod(JsonNode play) {
+        String value = play.path("timeInPeriod").asText("");
+        if (!value.matches("\\d{1,2}:\\d{2}")) return null;
+        String[] parts = value.split(":");
+        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
     }
     List<NhlGoalieGameRow> toGoalieGameRows(JsonNode game) {
         List<NhlGoalieGameRow> rows = new ArrayList<>();
