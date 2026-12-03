@@ -69,7 +69,9 @@ If you change a feature, make the same change in `XgFeatures.java`. `train_xg.py
 
 - **New shots** are scored as they are imported.
 - **Stored shots** are scored by the nightly refresh: it scores every shot whose `xg_model` is not the current model's name.
-- **After retraining**, the trees and their name change. The next refresh then rescores every stored shot with the new model.
+- **After retraining**, the model's name changes. The next refresh then rescores every stored shot with the new model.
+- **After changing a feature**, bump `XgFeatures.VERSION`. It is part of the name stored with each shot, so stored shots are rescored too.
+- Only regular-season games are scored, since the model was trained on them.
 
 `XgModelTest` rebuilds the features for every test shot in `xg-model.json` and checks both the features and the xG against Python's. If the Java and Python features ever disagree, the API's tests fail.
 

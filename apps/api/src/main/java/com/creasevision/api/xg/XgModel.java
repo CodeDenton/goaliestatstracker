@@ -30,13 +30,13 @@ public class XgModel {
             throw new IllegalStateException("xg-model.json was trained on features " + features
                     + ", but XgFeatures computes " + XgFeatures.NAMES);
         }
-        this.name = model.path("name").asText();
+        this.name = model.path("name").asText() + "-f" + XgFeatures.VERSION;
         this.base = model.path("base").asDouble();
         this.trees = new ArrayList<>();
         model.path("trees").forEach(tree -> trees.add(Tree.of(tree)));
     }
 
-    /** Stored with each score, so shots scored by an older model can be found and rescored. */
+    /** Stored with each score, so shots scored by older trees or older features can be found and rescored. */
     public String name() {
         return name;
     }

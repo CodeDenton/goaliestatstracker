@@ -10,6 +10,9 @@ import java.util.Set;
  * XgModelTest replays shots scored in Python to catch any difference.
  */
 public final class XgFeatures {
+    /** Bump whenever a feature's formula changes, so every stored shot is rescored. */
+    public static final int VERSION = 1;
+
     public static final List<String> NAMES = List.of(
             "distance", "angle",
             "shot_snap", "shot_slap", "shot_backhand", "shot_tip_in", "shot_deflected", "shot_wrap_around", "shot_other",

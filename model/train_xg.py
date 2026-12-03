@@ -143,8 +143,8 @@ def main(csv_path):
         sys.exit(f"Exported trees differ from XGBoost by {worst}.")
 
     model = {
-        # A new name for every new set of trees, so the API rescores stored shots after retraining.
-        "name": "xgb-" + hashlib.sha256(json.dumps(exported).encode()).hexdigest()[:12],
+        # A new name for every new model, so the API rescores stored shots after retraining.
+        "name": "xgb-" + hashlib.sha256(json.dumps([FEATURES, base, exported]).encode()).hexdigest()[:12],
         "trainedOn": date.today().isoformat(),
         "seasons": ordered,
         "shots": int(len(y)),

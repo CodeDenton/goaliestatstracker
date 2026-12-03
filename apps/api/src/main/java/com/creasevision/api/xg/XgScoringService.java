@@ -18,6 +18,7 @@ import com.creasevision.api.repository.ShotEventRepository;
 @Service
 public class XgScoringService {
     private static final int BATCH = 1000;
+    private static final short REGULAR_SEASON = 2;
 
     private final XgModel model;
     private final ShotEventRepository shots;
@@ -31,9 +32,10 @@ public class XgScoringService {
         this.transactions = transactions;
     }
 
-    /** Sets xg and xg_model on one shot. The shooter is the team not defending. */
-    public void score(ShotEvent shot, long homeTeamId) {
-        shot.setXg(model.expectedGoals(XgShot.of(shot, shot.getDefendingTeamId() == homeTeamId)));
+    /** Sets xg and xg_model on one shot. The model learned from regular-season games only, so other games get no xG. */
+    public void score(ShotEvent shot, Game game) {
+        boolean shooterIsAway = shot.getDefendingTeamId().equals(game.getHomeTeamId());
+        shot.setXg(game.getGameType() == REGULAR_SEASON ? model.expectedGoals(XgShot.of(shot, shooterIsAway)) : null);
         shot.setXgModel(model.name());
     }
 
@@ -52,7 +54,7 @@ public class XgScoringService {
         if (batch.isEmpty()) return 0;
         Map<Long, Game> byId = games.findAllById(batch.stream().map(ShotEvent::getGameId).distinct().toList())
                 .stream().collect(Collectors.toMap(Game::getId, Function.identity()));
-        for (ShotEvent shot : batch) score(shot, byId.get(shot.getGameId()).getHomeTeamId());
+        for (ShotEvent shot : batch) score(shot, byId.get(shot.getGameId()));
         shots.saveAll(batch);
         return batch.size();
     }

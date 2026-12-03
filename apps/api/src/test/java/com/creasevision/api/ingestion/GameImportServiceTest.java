@@ -72,8 +72,8 @@ class GameImportServiceTest {
         assertThat(event.getAllValues().getFirst()).extracting(ShotEvent::getShooterName,ShotEvent::getShotType,ShotEvent::getPeriod,ShotEvent::getTimeInPeriod).containsExactly("Connor McDavid","wrist",2,"05:15");
         assertThat(event.getAllValues().getFirst()).extracting(ShotEvent::getShooterId,ShotEvent::getSituationCode,ShotEvent::getPreviousEventType,ShotEvent::getPreviousEventSameTeam,ShotEvent::getPreviousXCoordinate,ShotEvent::getPreviousYCoordinate,ShotEvent::getSecondsSincePrevious)
                 .containsExactly(8478402L,"1551","shot-on-goal",true,70,-3,2);
-        // Every stored shot is scored, with the home team telling the scorer which side shot.
-        verify(xg,times(3)).score(any(ShotEvent.class),eq(5L));
+        // Every stored shot is scored against its game, which tells the scorer which side shot.
+        verify(xg,times(3)).score(any(ShotEvent.class),argThat(scored->scored.getHomeTeamId()==5));
         // One lookup per team for the whole game, not one per goalie line, zone row and shot.
         verify(teams,times(2)).findByAbbreviation(any());
         assertThat(game.getValue().getLastPeriodType()).isEqualTo("OT");

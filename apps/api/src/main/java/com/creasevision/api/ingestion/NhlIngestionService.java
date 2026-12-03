@@ -84,12 +84,13 @@ public class NhlIngestionService {
             }
 
             SeasonGameImportService.Result gameResult = gameImport.importSeason(properties.getSeason());
+            // New shots are scored as they are imported; this catches stored shots the current model has not
+            // scored. It runs before the failed-games check so one bad game never leaves the rest unscored.
+            int rescored = xg.scoreUnscoredShots();
+            if (rescored > 0) log.info("Scored expected goals for {} stored shots.", rescored);
             if (gameResult.failedGames() > 0) {
                 throw new IllegalStateException("Game-detail refresh failed for " + gameResult.failedGames() + " game(s).");
             }
-            // New shots are scored as they are imported; this catches stored shots the current model has not scored.
-            int rescored = xg.scoreUnscoredShots();
-            if (rescored > 0) log.info("Scored expected goals for {} stored shots.", rescored);
 
             int recordsWritten = goalies.size() + seasonResult.recordsWritten() + gameResult.goalieLinesWritten();
             log.info("Saved {} goalie profiles, {} season-stat lines, and {} game-stat lines for season {}.",

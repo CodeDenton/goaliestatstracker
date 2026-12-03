@@ -35,6 +35,7 @@ class XgScoringServiceTest {
         Game game = new Game();
         game.setId(1L);
         game.setHomeTeamId(5);
+        game.setGameType((short) 2);
         when(shots.findUnscored(eq("xg-v2"), any())).thenReturn(List.of(shot), List.of());
         when(games.findAllById(List.of(1L))).thenReturn(List.of(game));
         when(model.expectedGoals(any())).thenReturn(0.2);
@@ -45,5 +46,20 @@ class XgScoringServiceTest {
         assertThat(shot.getXgModel()).isEqualTo("xg-v2");
         verify(model).expectedGoals(org.mockito.ArgumentMatchers.argThat(XgShot::shooterIsAway));
         verify(shots).saveAll(List.of(shot));
+    }
+
+    @Test
+    void leavesPlayoffShotsWithoutXgButMarksThemScored() {
+        when(model.name()).thenReturn("xg-v2");
+        ShotEvent shot = new ShotEvent();
+        shot.setDefendingTeamId(5);
+        Game playoffGame = new Game();
+        playoffGame.setHomeTeamId(5);
+        playoffGame.setGameType((short) 3);
+
+        service.score(shot, playoffGame);
+
+        assertThat(shot.getXg()).isNull();
+        assertThat(shot.getXgModel()).isEqualTo("xg-v2");
     }
 }
