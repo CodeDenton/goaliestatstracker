@@ -26,6 +26,10 @@ public class GoalieService {
         Map<Long, GsaxService.GoalieGsax> gsax = gsaxService.season(properties.getSeason());
         return goalieRepository.findAll()
                 .stream()
+                // The game importer also stores a bare id for every goalie a boxscore lists, including backups
+                // who never played. List goalies with NHL season stats or with shots faced this season; the
+                // second catches someone who has played but is not in the NHL's season stats yet.
+                .filter(goalie -> (goalie.getGamesPlayed() != null && goalie.getGamesPlayed() > 0) || gsax.containsKey(goalie.getId()))
                 .map(goalie -> withGsax(GoalieDTO.fromEntity(goalie), gsax))
                 .collect(Collectors.toList());
     }
