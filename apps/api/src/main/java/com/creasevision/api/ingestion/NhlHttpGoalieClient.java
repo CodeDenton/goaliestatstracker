@@ -193,37 +193,28 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
                     gameId, seasonId, eventId, goalieId, defendingTeam,
                     details.path("xCoord").asInt(), details.path("yCoord").asInt(), type.equals("goal"),
                     ShotZone.attackedNetX(play.path("homeTeamDefendingSide").asText(null), shooterIsHome),
-                    names.get(shooter), textOrNull(details, "shotType"), integerOrNull(period, "number"),
-                    textOrNull(play, "timeInPeriod"),
-                    shotContext(play, lastPlay, shooter > 0 ? shooter : null)));
+                    shooter > 0 ? shooter : null, names.get(shooter), textOrNull(details, "shotType"),
+                    integerOrNull(period, "number"), textOrNull(play, "timeInPeriod"), textOrNull(play, "situationCode"),
+                    previousPlay(play, lastPlay)));
         }
         return events;
     }
 
-    private NhlShotEventRow.ShotContext shotContext(JsonNode shot, JsonNode previous, Long shooterId) {
-        String situation = textOrNull(shot, "situationCode");
-        Integer shotSeconds = secondsInPeriod(shot);
-        boolean samePeriod = previous != null && shotSeconds != null
-                && previous.path("periodDescriptor").path("number").asInt(-1) == shot.path("periodDescriptor").path("number").asInt(-2);
-        Integer previousSeconds = samePeriod ? secondsInPeriod(previous) : null;
-        if (!samePeriod || previousSeconds == null) {
-            return new NhlShotEventRow.ShotContext(shooterId, situation, null, null, null, null, null);
-        }
+    private NhlShotEventRow.PreviousPlay previousPlay(JsonNode shot, JsonNode previous) {
+        if (previous == null) return null;
+        Integer period = integerOrNull(shot.path("periodDescriptor"), "number");
+        if (period == null || !period.equals(integerOrNull(previous.path("periodDescriptor"), "number"))) return null;
+        Integer shotSeconds = toiSeconds(textOrNull(shot, "timeInPeriod"));
+        Integer previousSeconds = toiSeconds(textOrNull(previous, "timeInPeriod"));
+        if (shotSeconds == null || previousSeconds == null) return null;
         JsonNode details = previous.path("details");
         // The NHL credits each event to a team: the shooter's for shots (blocked ones too), the hitter's for hits,
         // the winner's for faceoffs.
         Boolean sameTeam = details.hasNonNull("eventOwnerTeamId")
                 ? details.path("eventOwnerTeamId").asInt() == shot.path("details").path("eventOwnerTeamId").asInt()
                 : null;
-        return new NhlShotEventRow.ShotContext(shooterId, situation, previous.path("typeDescKey").asText(), sameTeam,
+        return new NhlShotEventRow.PreviousPlay(previous.path("typeDescKey").asText(), sameTeam,
                 integerOrNull(details, "xCoord"), integerOrNull(details, "yCoord"), Math.max(0, shotSeconds - previousSeconds));
-    }
-
-    private Integer secondsInPeriod(JsonNode play) {
-        String value = play.path("timeInPeriod").asText("");
-        if (!value.matches("\\d{1,2}:\\d{2}")) return null;
-        String[] parts = value.split(":");
-        return Integer.parseInt(parts[0]) * 60 + Integer.parseInt(parts[1]);
     }
     List<NhlGoalieGameRow> toGoalieGameRows(JsonNode game) {
         List<NhlGoalieGameRow> rows = new ArrayList<>();

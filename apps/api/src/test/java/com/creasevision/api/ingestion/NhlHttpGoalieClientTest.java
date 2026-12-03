@@ -184,13 +184,18 @@ class NhlHttpGoalieClientTest {
                    "details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"shootingPlayerId":8478402,"xCoord":60,"yCoord":5}}
                 ]}"""));
 
-        assertThat(rows).extracting(NhlShotEventRow::context).containsExactly(
+        // Goals use the scorer as the shooter.
+        assertThat(rows).extracting(NhlShotEventRow::shooterId, NhlShotEventRow::situationCode).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(8478402L, "1551"),
+                org.assertj.core.groups.Tuple.tuple(8477934L, "1541"),
+                org.assertj.core.groups.Tuple.tuple(8478402L, "1551"));
+        assertThat(rows).extracting(NhlShotEventRow::previousPlay).containsExactly(
                 // A period's first shot has nothing before it.
-                new NhlShotEventRow.ShotContext(8478402L, "1551", null, null, null, null, null),
-                // Two seconds after a teammate's shot: a rebound. Goals use the scorer as the shooter.
-                new NhlShotEventRow.ShotContext(8477934L, "1541", "shot-on-goal", true, 70, -3, 2),
+                null,
+                // Two seconds after a teammate's shot: a rebound.
+                new NhlShotEventRow.PreviousPlay("shot-on-goal", true, 70, -3, 2),
                 // After PIT's giveaway, skipping the stoppage.
-                new NhlShotEventRow.ShotContext(8478402L, "1551", "giveaway", false, -40, 10, 4));
+                new NhlShotEventRow.PreviousPlay("giveaway", false, -40, 10, 4));
     }
 
     @Test
@@ -203,8 +208,7 @@ class NhlHttpGoalieClientTest {
                    "details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"shootingPlayerId":8478402,"xCoord":70,"yCoord":0}}
                 ]}"""));
 
-        assertThat(rows).singleElement().extracting(NhlShotEventRow::context)
-                .isEqualTo(new NhlShotEventRow.ShotContext(8478402L, "1551", null, null, null, null, null));
+        assertThat(rows).singleElement().extracting(NhlShotEventRow::previousPlay).isNull();
     }
 
     @Test

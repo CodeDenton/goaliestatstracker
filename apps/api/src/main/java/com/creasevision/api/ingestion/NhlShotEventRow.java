@@ -10,21 +10,15 @@ public record NhlShotEventRow(
         int yCoordinate,
         boolean goal,
         Integer attackedNetX,
+        Long shooterId,
         String shooterName,
         String shotType,
         Integer period,
         String timeInPeriod,
-        ShotContext context) {
+        String situationCode,
+        PreviousPlay previousPlay) {
 
-    /** Expected-goals inputs. The previous-event fields are null for the first play of a period. */
-    public record ShotContext(
-            Long shooterId,
-            String situationCode,
-            String previousEventType,
-            Boolean previousEventSameTeam,
-            Integer previousXCoordinate,
-            Integer previousYCoordinate,
-            Integer secondsSincePrevious) {
-        public static final ShotContext NONE = new ShotContext(null, null, null, null, null, null, null);
+    /** The play just before a shot in the same period; null for a period's first play. */
+    public record PreviousPlay(String type, Boolean sameTeam, Integer xCoordinate, Integer yCoordinate, int secondsBefore) {
     }
 }

@@ -78,8 +78,8 @@ class GameImportServiceTest {
     }
 
     private NhlShotEventRow shot(int eventId,int x,int y,boolean goal) {
-        return new NhlShotEventRow(2025020001L,"20252026",eventId,8477465L,"PIT",x,y,goal,89,"Connor McDavid","wrist",2,"05:15",
-                new NhlShotEventRow.ShotContext(8478402L,"1551","shot-on-goal",true,70,-3,2));
+        return new NhlShotEventRow(2025020001L,"20252026",eventId,8477465L,"PIT",x,y,goal,89,8478402L,"Connor McDavid","wrist",2,"05:15","1551",
+                new NhlShotEventRow.PreviousPlay("shot-on-goal",true,70,-3,2));
     }
 
     private NhlGoalieGameRow row(long goalieId,String team,String decision,int saves,int shots) {
