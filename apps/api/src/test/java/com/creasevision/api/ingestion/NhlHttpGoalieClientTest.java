@@ -166,6 +166,52 @@ class NhlHttpGoalieClientTest {
     }
 
     @Test
+    void recordsTheSituationAndThePlayBeforeEachShot() throws Exception {
+        // EDM (team 22) shoots, PIT blocks; the stoppage between plays is skipped.
+        List<NhlShotEventRow> rows = client.toShotEvents(objectMapper.readTree("""
+                {"id":2025020001,"season":"20252026","homeTeam":{"id":5,"abbrev":"PIT"},"awayTeam":{"abbrev":"EDM"},"plays":[
+                  {"eventId":60,"typeDescKey":"period-start","timeInPeriod":"00:00","periodDescriptor":{"number":2}},
+                  {"eventId":61,"typeDescKey":"shot-on-goal","timeInPeriod":"00:20","situationCode":"1551","periodDescriptor":{"number":2},
+                   "details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"shootingPlayerId":8478402,"xCoord":70,"yCoord":-3}},
+                  {"eventId":62,"typeDescKey":"goal","timeInPeriod":"00:22","situationCode":"1541","periodDescriptor":{"number":2},
+                   "details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"scoringPlayerId":8477934,"xCoord":84,"yCoord":2}},
+                  {"eventId":63,"typeDescKey":"faceoff","timeInPeriod":"00:22","periodDescriptor":{"number":2},
+                   "details":{"eventOwnerTeamId":5,"xCoord":0,"yCoord":0}},
+                  {"eventId":64,"typeDescKey":"giveaway","timeInPeriod":"00:30","periodDescriptor":{"number":2},
+                   "details":{"eventOwnerTeamId":5,"xCoord":-40,"yCoord":10}},
+                  {"eventId":65,"typeDescKey":"stoppage","timeInPeriod":"00:31","periodDescriptor":{"number":2}},
+                  {"eventId":66,"typeDescKey":"shot-on-goal","timeInPeriod":"00:34","situationCode":"1551","periodDescriptor":{"number":2},
+                   "details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"shootingPlayerId":8478402,"xCoord":60,"yCoord":5}}
+                ]}"""));
+
+        // Goals use the scorer as the shooter.
+        assertThat(rows).extracting(NhlShotEventRow::shooterId, NhlShotEventRow::situationCode).containsExactly(
+                org.assertj.core.groups.Tuple.tuple(8478402L, "1551"),
+                org.assertj.core.groups.Tuple.tuple(8477934L, "1541"),
+                org.assertj.core.groups.Tuple.tuple(8478402L, "1551"));
+        assertThat(rows).extracting(NhlShotEventRow::previousPlay).containsExactly(
+                // A period's first shot has nothing before it.
+                null,
+                // Two seconds after a teammate's shot: a rebound.
+                new NhlShotEventRow.PreviousPlay("shot-on-goal", true, 70, -3, 2),
+                // After PIT's giveaway, skipping the stoppage.
+                new NhlShotEventRow.PreviousPlay("giveaway", false, -40, 10, 4));
+    }
+
+    @Test
+    void neverLinksAShotToAPlayFromTheLastPeriod() throws Exception {
+        List<NhlShotEventRow> rows = client.toShotEvents(objectMapper.readTree("""
+                {"id":2025020001,"season":"20252026","homeTeam":{"id":5,"abbrev":"PIT"},"awayTeam":{"abbrev":"EDM"},"plays":[
+                  {"eventId":70,"typeDescKey":"hit","timeInPeriod":"19:59","periodDescriptor":{"number":1},
+                   "details":{"eventOwnerTeamId":22,"xCoord":50,"yCoord":30}},
+                  {"eventId":71,"typeDescKey":"shot-on-goal","timeInPeriod":"00:05","situationCode":"1551","periodDescriptor":{"number":2},
+                   "details":{"goalieInNetId":8477465,"eventOwnerTeamId":22,"shootingPlayerId":8478402,"xCoord":70,"yCoord":0}}
+                ]}"""));
+
+        assertThat(rows).singleElement().extracting(NhlShotEventRow::previousPlay).isNull();
+    }
+
+    @Test
     void preservesIndividualShotCoordinatesForRinkMaps() throws Exception {
         List<NhlShotEventRow> rows = client.toShotEvents(objectMapper.readTree(TWO_SHOT_PLAY_BY_PLAY));
 
