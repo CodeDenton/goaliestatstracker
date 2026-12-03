@@ -35,9 +35,10 @@ BLUE_LINE_X = 25
 
 
 def location(x, y, net_x):
-    """Distance in feet and angle in degrees from the net at net_x (+89 or -89)."""
+    """Distance in feet and signed angle in degrees from the net at net_x (+89 or -89).
+    The sign tells the two sides of the net apart; the angle feature uses its size."""
     in_front = (net_x - x) * (1 if net_x > 0 else -1)  # negative behind the goal line
-    return math.hypot(in_front, y), math.degrees(math.atan2(abs(y), in_front))
+    return math.hypot(in_front, y), math.degrees(math.atan2(y, in_front))
 
 
 def strength(situation_code, shooter_is_away):
@@ -66,15 +67,18 @@ def is_modelled(shot):
 def features(shot):
     """Feature values for one modelled shot, keyed by FEATURES."""
     net_x = shot["attacked_net_x"]
-    distance, angle = location(shot["x_coordinate"], shot["y_coordinate"], net_x)
+    distance, signed_angle = location(shot["x_coordinate"], shot["y_coordinate"], net_x)
+    angle = abs(signed_angle)
     shooter_skaters, defender_skaters, shooter_goalie_in = strength(shot["situation_code"], shot["shooter_is_away"])
     f = dict.fromkeys(FEATURES, 0.0)
     f["distance"] = distance
     f["angle"] = angle
     if shot["shot_type"] != "wrist":
         f[SHOT_TYPES.get(shot["shot_type"] or "", "shot_other")] = 1.0
-    f["power_play"] = float(shooter_skaters > defender_skaters)
-    f["short_handed"] = float(shooter_skaters < defender_skaters)
+    # A pulled goalie's extra attacker is not a power play: compare skaters without it.
+    skaters = shooter_skaters - (0 if shooter_goalie_in else 1)
+    f["power_play"] = float(skaters > defender_skaters)
+    f["short_handed"] = float(skaters < defender_skaters)
     f["extra_attacker"] = float(not shooter_goalie_in)
     f["overtime"] = float((shot["period"] or 0) >= 4)
 
@@ -97,7 +101,8 @@ def features(shot):
     if previous in SHOT_EVENTS and same_team and seconds <= 3:
         f["rebound"] = 1.0
         _, previous_angle = location(px, py, net_x)
-        f["rebound_angle_change"] = abs(angle - previous_angle) / max(seconds, 1)
+        # Signed, so a rebound across the crease counts the full swing.
+        f["rebound_angle_change"] = abs(signed_angle - previous_angle) / max(seconds, 1)
     if seconds <= 4 and px * (1 if net_x > 0 else -1) < BLUE_LINE_X:
         f["rush"] = 1.0
     return f

@@ -2,9 +2,8 @@
 
     model/.venv/bin/python model/train_xg.py shots.csv
 
-Needs at least three seasons. Picks the number of trees on the two seasons before the latest,
-reports how well a model trained on every season but the latest predicts the latest one, then
-refits on every season. Writes the model the API reads to apps/api/src/main/resources/xg-model.json
+Needs at least two seasons. Reports how well a model trained on every season but the latest
+predicts the latest one, then refits on every season. Writes the model the API reads to apps/api/src/main/resources/xg-model.json
 and the validation report to model/validation.json. See model/README.md.
 """
 import csv
@@ -54,6 +53,15 @@ def calibration(probabilities, goals, bins=10):
             for part in np.array_split(order, bins)]
 
 
+def fit(x, y, games):
+    """Pick the number of trees by early stopping on a held-out 15% of games, then refit on every row."""
+    held_out = np.isin(games, np.random.default_rng(0).choice(np.unique(games), size=len(np.unique(games)) * 15 // 100,
+                                                               replace=False))
+    tuned = xgb.XGBClassifier(n_estimators=3000, early_stopping_rounds=50, eval_metric="logloss", **PARAMETERS)
+    tuned.fit(x[~held_out], y[~held_out], eval_set=[(x[held_out], y[held_out])], verbose=False)
+    return xgb.XGBClassifier(n_estimators=tuned.best_iteration + 1, **PARAMETERS).fit(x, y)
+
+
 def export_trees(model):
     """Each tree as flat arrays indexed by node. At a split, go left when the feature (as a 32-bit
     float) is below the threshold; a leaf has feature -1 and holds the value to add."""
@@ -95,20 +103,16 @@ def main(csv_path):
     x = np.array([[features(shot)[name] for name in FEATURES] for shot in shots], dtype=np.float32)
     y = np.array([shot["outcome"] == "GOAL" for shot in shots], dtype=int)
     seasons = np.array([shot["season_id"] for shot in shots])
+    games = np.array([shot["game_id"] for shot in shots])
     ordered = sorted(set(seasons))
-    if len(ordered) < 3:
-        sys.exit("Need at least three seasons of shots.")
-    tune, stop, test = (seasons == ordered[-3]), (seasons == ordered[-2]), (seasons == ordered[-1])
+    if len(ordered) < 2:
+        sys.exit("Need at least two seasons of shots.")
+    test = seasons == ordered[-1]
     train = ~test
 
-    tuned = xgb.XGBClassifier(n_estimators=3000, early_stopping_rounds=50, eval_metric="logloss", **PARAMETERS)
-    tuned.fit(x[tune], y[tune], eval_set=[(x[stop], y[stop])], verbose=False)
-    trees = tuned.best_iteration + 1
-
-    p = xgb.XGBClassifier(n_estimators=trees, **PARAMETERS).fit(x[train], y[train]).predict_proba(x[test])[:, 1]
+    p = fit(x[train], y[train], games[train]).predict_proba(x[test])[:, 1]
     location = [FEATURES.index("distance"), FEATURES.index("angle")]
-    p_location = (xgb.XGBClassifier(n_estimators=trees, **PARAMETERS)
-                  .fit(x[train][:, location], y[train]).predict_proba(x[test][:, location])[:, 1])
+    p_location = fit(x[train][:, location], y[train], games[train]).predict_proba(x[test][:, location])[:, 1]
     validation = {
         "trainSeasons": ordered[:-1],
         "testSeason": ordered[-1],
@@ -122,7 +126,8 @@ def main(csv_path):
         "calibration": calibration(p, y[test]),
     }
 
-    final = xgb.XGBClassifier(n_estimators=trees, **PARAMETERS).fit(x, y)
+    final = fit(x, y, games)
+    trees = final.n_estimators
     exported = export_trees(final)
     raw = final.predict(x, output_margin=True)
     base = float(np.mean([raw[i] - margin(exported, 0.0, x[i]) for i in range(100)]))

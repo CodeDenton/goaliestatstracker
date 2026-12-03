@@ -16,10 +16,10 @@ Trained on 2023-24 and 2024-25, then tested on 2025-26 (72,525 shots):
 
 | | |
 |---|---|
-| AUC (how often a goal is rated more dangerous than a save) | **0.771** |
+| AUC (how often a goal is rated more dangerous than a save) | **0.773** |
 | AUC with only distance and angle | 0.719 |
-| Expected vs actual goals | 7,725 vs 7,572 |
-| Worst of ten calibration groups | 1.4 points off (32.1% predicted, 30.7% actual) |
+| Expected vs actual goals | 7,753 vs 7,572 (2.4% high) |
+| Worst of ten calibration groups | the most dangerous tenth: 33.5% predicted, 31.1% actual |
 
 The model in `xg-model.json` is then refit on all three seasons.
 
@@ -43,7 +43,7 @@ The model in `xg-model.json` is then refit on all three seasons.
    model/.venv/bin/pip install -r model/requirements.txt
    ```
 
-3. Export the shots and train:
+3. Export the shots and train. The seasons are listed in `export_shots.sql`; the latest is the test season.
 
    ```bash
    docker compose exec -T postgres psql -U creasevision -q \
@@ -51,16 +51,17 @@ The model in `xg-model.json` is then refit on all three seasons.
    model/.venv/bin/python model/train_xg.py shots.csv
    ```
 
-   The script works in three steps:
-   - It picks the number of trees using the two seasons before the latest.
-   - It tests on the latest season.
+   The script works in two steps:
+   - It trains on every season but the latest and tests on the latest.
    - It refits on every season, then writes `xg-model.json` and `validation.json`.
+
+   Each fit picks its number of trees by holding out 15% of its games.
 
    It also checks that the exported trees give the same answers as XGBoost.
 
 4. Run the feature tests: `model/.venv/bin/python -m unittest discover model`.
 
-If you change a feature, change the API's copy of it too, or its xG values will be wrong. `xg-model.json` includes 25 test shots with their expected xG so the API's tests can catch that.
+The API will compute these same features in Java to score shots. Change a feature here and that copy must change too, or its xG values will be wrong. `xg-model.json` includes 25 test shots with their feature values and expected xG, for the API's tests to check against.
 
 ## Reading the validation numbers
 

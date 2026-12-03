@@ -25,7 +25,9 @@ class FeatureTest(unittest.TestCase):
         # Away team (shooter) has 5 skaters against 4: a power play.
         self.assertEqual(features(shot(situation_code="1541", shooter_is_away=True))["power_play"], 1.0)
         self.assertEqual(features(shot(situation_code="1541", shooter_is_away=False))["short_handed"], 1.0)
-        self.assertEqual(features(shot(situation_code="0651", shooter_is_away=True))["extra_attacker"], 1.0)
+        pulled = features(shot(situation_code="0651", shooter_is_away=True))
+        self.assertEqual((pulled["extra_attacker"], pulled["power_play"]), (1.0, 0.0))
+        self.assertEqual(features(shot(situation_code="0641", shooter_is_away=True))["power_play"], 1.0)
 
     def test_leaves_out_penalty_shots_and_empty_nets(self):
         self.assertFalse(is_modelled(shot(situation_code="0101")))
@@ -43,6 +45,11 @@ class FeatureTest(unittest.TestCase):
                              previous_x_coordinate=10, previous_y_coordinate=0, seconds_since_previous=2))
         self.assertEqual(rush["rush"], 1.0)
         self.assertEqual(rush["rebound"], 0.0)
+
+    def test_a_rebound_across_the_crease_counts_the_full_swing(self):
+        f = features(shot(x_coordinate=75, y_coordinate=10, previous_event_type="shot-on-goal",
+                          previous_x_coordinate=75, previous_y_coordinate=-10, seconds_since_previous=1))
+        self.assertAlmostEqual(f["rebound_angle_change"], 2 * math.degrees(math.atan2(10, 14)))
 
     def test_a_periods_first_shot_has_no_previous_play_features(self):
         f = features(shot(previous_event_type=None, seconds_since_previous=None))

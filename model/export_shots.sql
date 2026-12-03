@@ -1,4 +1,5 @@
--- Every stored shot on goal with what the xG features need. Run with psql's \copy (see model/README.md).
+-- Regular-season shots on goal from the training seasons, with what the xG features need.
+-- Run with psql's \copy (see model/README.md). The latest season listed is the test season.
 SELECT
     s.season_id,
     s.game_id,
@@ -18,4 +19,6 @@ SELECT
     s.seconds_since_previous
 FROM shot_events s
 JOIN games g ON g.id = s.game_id
+WHERE g.game_type = 2
+  AND s.season_id IN ('20232024', '20242025', '20252026')
 ORDER BY s.game_id, s.nhl_event_id

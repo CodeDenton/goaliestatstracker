@@ -7,69 +7,69 @@
     "20252026"
   ],
   "shots": 225185,
-  "trees": 190,
+  "trees": 372,
   "trainSeasons": [
     "20232024",
     "20242025"
   ],
   "testSeason": "20252026",
   "testShots": 72525,
-  "auc": 0.771,
-  "locationOnlyAuc": 0.7191,
-  "logLoss": 0.2874,
-  "brierScore": 0.0841,
-  "expectedGoals": 7725.2,
+  "auc": 0.7734,
+  "locationOnlyAuc": 0.7189,
+  "logLoss": 0.2864,
+  "brierScore": 0.0838,
+  "expectedGoals": 7753.2,
   "actualGoals": 7572,
   "calibration": [
     {
       "shots": 7253,
-      "predicted": 0.0048,
-      "actual": 0.0041
+      "predicted": 0.0041,
+      "actual": 0.004
     },
     {
       "shots": 7253,
-      "predicted": 0.0159,
-      "actual": 0.0164
+      "predicted": 0.0146,
+      "actual": 0.0159
     },
     {
       "shots": 7253,
-      "predicted": 0.0292,
-      "actual": 0.0288
+      "predicted": 0.0271,
+      "actual": 0.028
     },
     {
       "shots": 7253,
-      "predicted": 0.0437,
+      "predicted": 0.0416,
       "actual": 0.0449
     },
     {
       "shots": 7253,
-      "predicted": 0.0621,
-      "actual": 0.0627
+      "predicted": 0.0605,
+      "actual": 0.0625
     },
     {
       "shots": 7252,
-      "predicted": 0.0888,
-      "actual": 0.0836
+      "predicted": 0.0872,
+      "actual": 0.0818
     },
     {
       "shots": 7252,
-      "predicted": 0.1256,
-      "actual": 0.1264
+      "predicted": 0.1237,
+      "actual": 0.1304
     },
     {
       "shots": 7252,
-      "predicted": 0.1661,
-      "actual": 0.1686
+      "predicted": 0.1647,
+      "actual": 0.1642
     },
     {
       "shots": 7252,
-      "predicted": 0.2082,
-      "actual": 0.2013
+      "predicted": 0.2109,
+      "actual": 0.2019
     },
     {
       "shots": 7252,
-      "predicted": 0.3208,
-      "actual": 0.3071
+      "predicted": 0.3347,
+      "actual": 0.3105
     }
   ]
 }
