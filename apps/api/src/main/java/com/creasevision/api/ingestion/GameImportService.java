@@ -1,5 +1,6 @@
 package com.creasevision.api.ingestion;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,7 +52,7 @@ public class GameImportService {
         totals.forEach((key,count)->{ int saves=count[0]-count[1]; ShotZoneAggregate zone=new ShotZoneAggregate(); zone.setGoalieId(key.goalieId()); zone.setSeasonId(first.seasonId()); zone.setGameId(gameId); zone.setTeamId(teamFor.apply(key.team()).getId()); zone.setScope("GAME"); zone.setZoneCode(key.zone()); zone.setShotsAgainst(count[0]); zone.setSaves(saves); zone.setGoalsAgainst(count[1]); zone.setSavePctg((double)saves/count[0]); zone.setSourceName("NHL API"); zones.save(zone); });
         // Replace the game's shots too, so plays the NHL removed, or that we no longer store, don't linger.
         shotEvents.deleteByGameId(gameId);
-        List<ShotEvent> events=new java.util.ArrayList<>();
+        List<ShotEvent> events=new ArrayList<>();
         for(NhlShotEventRow row:shots) { Team team=teamFor.apply(row.defendingTeam()); ShotEvent event=new ShotEvent(); event.setGameId(gameId); event.setSeasonId(row.seasonId()); event.setNhlEventId(row.eventId()); event.setGoalieId(row.goalieId()); event.setDefendingTeamId(team.getId()); event.setXCoordinate(row.xCoordinate()); event.setYCoordinate(row.yCoordinate()); event.setOutcome(row.goal()?"GOAL":"SAVE"); event.setAttackedNetX(row.attackedNetX()); event.setShooterName(row.shooterName()); event.setShotType(row.shotType()); event.setPeriod(row.period()); event.setTimeInPeriod(row.timeInPeriod()); event.setShooterId(row.shooterId()); event.setSituationCode(row.situationCode()); applyPreviousPlay(event,row.previousPlay()); xg.score(event,game); event.setSourceName("NHL API"); event.setSourceUpdatedAt(OffsetDateTime.now()); events.add(event); }
         // The shots go in one JDBC batch, which bypasses Hibernate: write its pending rows (the game, goalies) first.
         shotEvents.flush();

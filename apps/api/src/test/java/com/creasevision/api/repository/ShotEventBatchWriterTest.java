@@ -17,7 +17,7 @@ import com.creasevision.api.model.Season;
 import com.creasevision.api.model.ShotEvent;
 import com.creasevision.api.model.Team;
 
-/** Writes through the real schema, so a column the batch insert misses or misnames fails here. */
+/** Writes through the real schema: every ShotEvent field must land in its column, and empty ones as null. */
 @SpringBootTest
 class ShotEventBatchWriterTest {
     private static final String SEASON = "20192020";
@@ -47,14 +47,8 @@ class ShotEventBatchWriterTest {
         season.setStartsOn(LocalDate.of(2019, 10, 1));
         season.setEndsOn(LocalDate.of(2020, 6, 30));
         seasons.save(season);
-        Team home = new Team();
-        home.setAbbreviation("PIT");
-        home.setCommonName("PIT");
-        home = teams.save(home);
-        Team away = new Team();
-        away.setAbbreviation("EDM");
-        away.setCommonName("EDM");
-        away = teams.save(away);
+        Team home = team("PIT");
+        Team away = team("EDM");
         Game game = new Game();
         game.setId(GAME);
         game.setSeasonId(SEASON);
@@ -93,6 +87,13 @@ class ShotEventBatchWriterTest {
                 .ignoringFields("id", "sourceUpdatedAt").isEqualTo(full);
         assertThat(stored.get(1)).usingRecursiveComparison()
                 .ignoringFields("id", "sourceUpdatedAt").isEqualTo(bare);
+    }
+
+    private Team team(String abbreviation) {
+        Team team = new Team();
+        team.setAbbreviation(abbreviation);
+        team.setCommonName(abbreviation);
+        return teams.save(team);
     }
 
     private static ShotEvent shot(int eventId, Integer team) {
