@@ -1,13 +1,12 @@
 "use client"
 import { useState } from "react"
+import { fmtGsax } from "@/lib/gsax"
 
-export type GameGsax = { gameId: number; gameDate: string | null; gsax: number }
+export type GameGsax = { gameId: number; gameDate: string | null; gsax: number; seasonGsax: number }
 
 const WIDTH = 168
 const HEIGHT = 72
 const PAD = 6
-
-export const fmtGsax = (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(1)}`
 
 const fmtDay = (date: string | null) =>
   date ? new Date(`${date}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "—"
@@ -17,10 +16,7 @@ const GsaxTrend = ({ games }: { games: GameGsax[] }) => {
   const [hovered, setHovered] = useState<number | null>(null)
   if (games.length < 2) return null
 
-  const points = games.reduce<(GameGsax & { total: number })[]>(
-    (acc, game) => [...acc, { ...game, total: (acc.at(-1)?.total ?? 0) + game.gsax }],
-    [],
-  )
+  const points = games.map((game) => ({ ...game, total: game.seasonGsax }))
   const values = [0, ...points.map((p) => p.total)]
   const min = Math.min(...values)
   const max = Math.max(...values)

@@ -1,8 +1,8 @@
 "use client"
 import { useState } from "react"
 import ZoneMapModel from "./ZoneMapModel"
-import GsaxTrend, { fmtGsax } from "./GsaxTrend"
-import { gsaxColor } from "./Goalie"
+import GsaxTrend from "./GsaxTrend"
+import { fmtGsax, gsaxColor } from "@/lib/gsax"
 
 
 interface GoalieModalProps {

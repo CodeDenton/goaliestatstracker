@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,7 @@ import com.creasevision.api.repository.GameRepository;
 import com.creasevision.api.repository.GoalieGameStatsRepository;
 import com.creasevision.api.repository.GoalieGameXg;
 import com.creasevision.api.repository.ShotEventRepository;
+import com.creasevision.api.xg.XgModel;
 
 /**
  * Goals saved above expected: the goals an average goalie would have allowed on the same shots, minus
@@ -29,17 +31,20 @@ public class GsaxService {
     private final ShotEventRepository shots;
     private final GoalieGameStatsRepository gameStats;
     private final GameRepository games;
+    private final XgModel model;
 
-    public GsaxService(ShotEventRepository shots, GoalieGameStatsRepository gameStats, GameRepository games) {
+    public GsaxService(ShotEventRepository shots, GoalieGameStatsRepository gameStats, GameRepository games, XgModel model) {
         this.shots = shots;
         this.gameStats = gameStats;
         this.games = games;
+        this.model = model;
     }
 
-    /** Every goalie's GSAx for the season, keyed by goalie id. Goalies without scored shots are absent. */
+    /** Every goalie's GSAx for the season, keyed by goalie id. Goalies without scored shots are absent. Cached until the next refresh. */
+    @Cacheable("goalie-gsax")
     @Transactional(readOnly = true)
     public Map<Long, GoalieGsax> season(String season) {
-        List<GoalieGameXg> rows = shots.expectedGoalsByGoalieAndGame(season);
+        List<GoalieGameXg> rows = shots.expectedGoalsByGoalieAndGame(season, model.name());
         double leagueXg = rows.stream().mapToDouble(GoalieGameXg::expectedGoals).sum();
         long leagueGoals = rows.stream().mapToLong(GoalieGameXg::goals).sum();
         if (leagueXg == 0) return Map.of();
@@ -57,19 +62,22 @@ public class GsaxService {
         Map<Long, List<GoalieGameXg>> byGoalie = rows.stream().collect(Collectors.groupingBy(GoalieGameXg::goalieId));
         Map<Long, GoalieGsax> result = new HashMap<>();
         byGoalie.forEach((goalieId, goalieRows) -> {
+            List<GoalieGameXg> ordered = new ArrayList<>(goalieRows);
+            ordered.sort(Comparator.comparing((GoalieGameXg row) -> gameDates.get(row.gameId()),
+                    Comparator.nullsFirst(Comparator.naturalOrder())).thenComparing(GoalieGameXg::gameId));
             List<GameGsax> gameLines = new ArrayList<>();
             int shotsFaced = 0, goalsAgainst = 0, seconds = 0;
             double expected = 0;
-            for (GoalieGameXg row : goalieRows) {
+            for (GoalieGameXg row : ordered) {
                 double gameExpected = row.expectedGoals() * scale;
-                gameLines.add(new GameGsax(row.gameId(), gameDates.get(row.gameId()), round(gameExpected - row.goals(), 3)));
                 shotsFaced += row.shots();
                 goalsAgainst += row.goals();
                 expected += gameExpected;
                 seconds += timeOnIce.getOrDefault(new Line(goalieId, row.gameId()), 0);
+                // The running total is rounded once from the exact sum, so the trend ends on the season figure.
+                gameLines.add(new GameGsax(row.gameId(), gameDates.get(row.gameId()), round(gameExpected - row.goals(), 2),
+                        round(expected - goalsAgainst, 2)));
             }
-            gameLines.sort(Comparator.comparing(GameGsax::gameDate, Comparator.nullsFirst(Comparator.naturalOrder()))
-                    .thenComparing(GameGsax::gameId));
             double gsax = expected - goalsAgainst;
             result.put(goalieId, new GoalieGsax(shotsFaced, round(expected, 2), goalsAgainst, round(gsax, 2),
                     seconds == 0 ? null : round(gsax * 3600 / seconds, 3), gameLines));
@@ -82,8 +90,8 @@ public class GsaxService {
         return Math.round(value * factor) / factor;
     }
 
-    /** One game's GSAx, for the season trend. */
-    public record GameGsax(Long gameId, LocalDate gameDate, double gsax) {
+    /** One game's GSAx and the season total after it, for the season trend. */
+    public record GameGsax(Long gameId, LocalDate gameDate, double gsax, double seasonGsax) {
     }
 
     /** A goalie's season: shots with xG, expected and actual goals against, GSAx, GSAx per 60 minutes, and each game. */

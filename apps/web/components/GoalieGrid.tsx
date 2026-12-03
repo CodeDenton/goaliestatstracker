@@ -5,10 +5,14 @@ import Goalie from "./Goalie"
 // Below this many shots faced, save percentage and GSAx are mostly luck.
 const MIN_SHOTS = 150
 type GoalieStats = {
-  shotLocationSummary?: { goalsAgainst?: number; saves?: number }[]
+  shotLocationSummary?: { locationCode?: string; goalsAgainst?: number; saves?: number }[]
   gsax?: { gsax: number } | null
 }
-const shotsFaced = (g: GoalieStats) => (g.shotLocationSummary?.[0]?.goalsAgainst ?? 0) + (g.shotLocationSummary?.[0]?.saves ?? 0)
+// The NHL's all-locations summary row; the rows arrive in no fixed order.
+const shotsFaced = (g: GoalieStats) => {
+  const all = g.shotLocationSummary?.find((row) => row.locationCode === "all")
+  return (all?.goalsAgainst ?? 0) + (all?.saves ?? 0)
+}
 
 const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
   const [selectedTeam, setSelectedTeam] = useState("ALL")
@@ -30,13 +34,16 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
     new Set((goalies ?? []).map((g: any) => g.player?.team?.abbrev).filter(Boolean))
   ).sort()] as string[]
 
-  const filtered = sortedGoalies
-    .filter((g: GoalieStats) => !qualifiedOnly || shotsFaced(g) >= MIN_SHOTS)
+  const matching = sortedGoalies
     .filter((g: any) => selectedTeam === "ALL" || g.player?.team?.abbrev === selectedTeam)
     .filter((g: any) => {
       const name = `${g.player?.firstName?.default} ${g.player?.lastName?.default}`.toLowerCase()
       return name.includes(search.toLowerCase())
     })
+  // A name search always finds the goalie, however few shots they've faced.
+  const applyMinimum = qualifiedOnly && search.trim() === ""
+  const filtered = matching.filter((g: GoalieStats) => !applyMinimum || shotsFaced(g) >= MIN_SHOTS)
+  const hidden = matching.length - filtered.length
 
   const filteredAvg = filtered.reduce((sum: number, g: any) => sum + (g.player?.savePctg ?? 0), 0) / (filtered.length || 1)
   const filteredTotal = filtered.length
@@ -158,6 +165,14 @@ const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
           <p className="text-xs text-muted">
             {filtered.length} goalie{filtered.length !== 1 ? "s" : ""}
             {selectedTeam !== "ALL" ? ` · ${selectedTeam}` : ""}
+            {hidden > 0 && (
+              <>
+                {` · ${hidden} under ${MIN_SHOTS} shots hidden · `}
+                <button onClick={() => setQualifiedOnly(false)} className="font-semibold text-cocoa hover:underline">
+                  Show all
+                </button>
+              </>
+            )}
           </p>
         </div>
         <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">

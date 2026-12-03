@@ -1,7 +1,7 @@
 "use client"
 import { useState } from "react"
 import GoalieModal from "./GoalieModal"
-import { fmtGsax } from "./GsaxTrend"
+import { fmtGsax, gsaxColor } from "@/lib/gsax"
 
 const fmtSv = (v: number) => v.toFixed(3).substring(1)
 const fmtGAA = (v: number) => v.toFixed(2)
@@ -33,14 +33,6 @@ const winsColor = (v : number) =>
   : v >= 20 ? "#4d7c0f"
   : v >= 15 ? "#b45309"
   : v >= 10 ? "#c2410c"
-  : "#b91c1c"
-
-// Neutral near zero: a goal or two either way is noise.
-export const gsaxColor = (v: number) =>
-  v >= 8 ? "#047857"
-  : v >= 3 ? "#4d7c0f"
-  : v > -3 ? "#6e625a"
-  : v > -8 ? "#c2410c"
   : "#b91c1c"
 
 const Goalie = ({ data, rank, sortBy }: any) => {

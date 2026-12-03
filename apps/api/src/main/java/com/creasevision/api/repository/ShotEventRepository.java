@@ -17,14 +17,15 @@ public interface ShotEventRepository extends JpaRepository<ShotEvent, Long> {
 
     List<ShotEvent> findByGameIdOrderByNhlEventIdAsc(Long gameId);
 
-    // Shots without xG (penalty shots, unknown net) are left out of both the expected and the actual goals.
+    // Shots without xG (penalty shots, unknown net) are left out of both the expected and the actual goals, and so
+    // are shots an older model scored, which the next refresh rescores.
     @Query("""
             select new com.creasevision.api.repository.GoalieGameXg(
                 s.goalieId, s.gameId, count(s), sum(s.xg), sum(case when s.outcome = 'GOAL' then 1L else 0L end))
             from ShotEvent s
-            where s.seasonId = :season and s.xg is not null
+            where s.seasonId = :season and s.xg is not null and s.xgModel = :model
             group by s.goalieId, s.gameId""")
-    List<GoalieGameXg> expectedGoalsByGoalieAndGame(String season);
+    List<GoalieGameXg> expectedGoalsByGoalieAndGame(String season, String model);
 
     @Query("select s from ShotEvent s where s.xgModel is null or s.xgModel <> :model order by s.id")
     List<ShotEvent> findUnscored(String model, Pageable page);

@@ -18,17 +18,20 @@ import com.creasevision.api.repository.GameRepository;
 import com.creasevision.api.repository.GoalieGameStatsRepository;
 import com.creasevision.api.repository.GoalieGameXg;
 import com.creasevision.api.repository.ShotEventRepository;
+import com.creasevision.api.xg.XgModel;
 
 class GsaxServiceTest {
     private final ShotEventRepository shots = mock(ShotEventRepository.class);
     private final GoalieGameStatsRepository gameStats = mock(GoalieGameStatsRepository.class);
     private final GameRepository games = mock(GameRepository.class);
-    private final GsaxService service = new GsaxService(shots, gameStats, games);
+    private final XgModel model = mock(XgModel.class);
+    private final GsaxService service = new GsaxService(shots, gameStats, games, model);
 
     @Test
     void scalesExpectedGoalsSoTheLeagueSumsToZero() {
+        when(model.name()).thenReturn("xgb-test");
         // The model expects 10 goals across the league but 8 went in, so every xG is scaled by 0.8.
-        when(shots.expectedGoalsByGoalieAndGame("20262027")).thenReturn(List.of(
+        when(shots.expectedGoalsByGoalieAndGame("20262027", "xgb-test")).thenReturn(List.of(
                 new GoalieGameXg(1L, 100L, 30L, 3.0, 1L),
                 new GoalieGameXg(1L, 101L, 25L, 2.0, 2L),
                 new GoalieGameXg(2L, 100L, 40L, 5.0, 5L)));
@@ -47,13 +50,15 @@ class GsaxServiceTest {
         // Oldest game first, for the trend line.
         assertThat(first.games()).extracting(GsaxService.GameGsax::gameId).containsExactly(101L, 100L);
         assertThat(first.games()).extracting(GsaxService.GameGsax::gsax).containsExactly(-0.4, 1.4);
+        assertThat(first.games()).extracting(GsaxService.GameGsax::seasonGsax).containsExactly(-0.4, 1.0);
         assertThat(season.get(2L).gsax()).isEqualTo(-1.0);
         assertThat(season.values().stream().mapToDouble(GsaxService.GoalieGsax::gsax).sum()).isCloseTo(0, within(1e-9));
     }
 
     @Test
     void returnsNothingBeforeAnyShotIsScored() {
-        when(shots.expectedGoalsByGoalieAndGame("20262027")).thenReturn(List.of());
+        when(model.name()).thenReturn("xgb-test");
+        when(shots.expectedGoalsByGoalieAndGame("20262027", "xgb-test")).thenReturn(List.of());
 
         assertThat(service.season("20262027")).isEmpty();
     }
