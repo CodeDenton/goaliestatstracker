@@ -33,6 +33,10 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
 
     private static final Logger log = LoggerFactory.getLogger(NhlHttpGoalieClient.class);
     private static final int MAX_ATTEMPTS = 3;
+    private static final int STATS_PAGE_SIZE = 50;
+    private static final String GOALIE_SUMMARY_SORT = "%5B%7B%22property%22:%22wins%22,%22direction%22:%22DESC%22%7D,"
+            + "%7B%22property%22:%22savePct%22,%22direction%22:%22DESC%22%7D,"
+            + "%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D";
     private static final List<String> TEAMS = List.of(
             "ANA", "BOS", "BUF", "CAR", "CBJ", "CGY", "CHI", "COL", "DAL", "DET",
             "EDM", "FLA", "LAK", "MIN", "MTL", "NJD", "NSH", "NYI", "NYR", "OTT",
@@ -103,14 +107,27 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
     @Override
     public List<NhlGoalieSeasonRow> fetchRegularSeasonTeamSplits(String season) {
         try {
-            List<NhlGoalieSeasonRow> rows = new ArrayList<>();
+            // The team list also holds defunct teams and renamed ones (Utah appears twice under UTA);
+            // keep the newest entry for each current team.
+            Map<String, JsonNode> currentTeams = new HashMap<>();
             for (JsonNode team : getJson("https://api.nhle.com/stats/rest/en/team").path("data")) {
-                int teamId = team.path("id").asInt();
-                String abbreviation = firstText(team, "triCode", "rawTricode");
-                if (teamId <= 0 || abbreviation == null) continue;
-                JsonNode response = getJson("https://api.nhle.com/stats/rest/en/goalie/summary?limit=10000"
-                        + "&cayenneExp=seasonId%3D" + season + "%20and%20gameTypeId%3D2%20and%20teamId%3D" + teamId);
-                rows.addAll(toRegularSeasonTeamSplits(response, abbreviation, firstText(team, "fullName")));
+                String abbreviation = team.path("triCode").asText();
+                if (TEAMS.contains(abbreviation)) currentTeams.merge(abbreviation, team,
+                        (kept, next) -> next.path("id").asInt() > kept.path("id").asInt() ? next : kept);
+            }
+            if (currentTeams.size() < TEAMS.size()) {
+                log.warn("NHL's team list is missing current teams {} for {}.",
+                        TEAMS.stream().filter(abbreviation -> !currentTeams.containsKey(abbreviation)).toList(), season);
+            }
+            List<NhlGoalieSeasonRow> rows = new ArrayList<>();
+            for (Map.Entry<String, JsonNode> team : currentTeams.entrySet()) {
+                int franchiseId = team.getValue().path("franchiseId").asInt();
+                String teamName = firstText(team.getValue(), "fullName");
+                for (int start = 0; ; start += STATS_PAGE_SIZE) {
+                    JsonNode response = getJson(goalieSummaryUrl(season, franchiseId, start));
+                    rows.addAll(toRegularSeasonTeamSplits(response, team.getKey(), teamName));
+                    if (start + STATS_PAGE_SIZE >= response.path("total").asInt()) break;
+                }
             }
             return rows;
         } catch (IOException exception) {
@@ -119,6 +136,18 @@ public class NhlHttpGoalieClient implements NhlGoalieClient {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("NHL goalie team-split import was interrupted", exception);
         }
+    }
+
+    /**
+     * NHL's stats API answers only requests shaped like NHL.com's own: these exact parameters,
+     * a page size it offers, and the filter terms in this order. Anything else gets HTTP 400
+     * "Unsupported request". It also filters by franchise, not by team id.
+     */
+    static String goalieSummaryUrl(String season, int franchiseId, int start) {
+        return "https://api.nhle.com/stats/rest/en/goalie/summary?isAggregate=false&isGame=false&sort=" + GOALIE_SUMMARY_SORT
+                + "&start=" + start + "&limit=" + STATS_PAGE_SIZE
+                + "&cayenneExp=franchiseId%3D" + franchiseId + "%20and%20gameTypeId%3D2"
+                + "%20and%20seasonId%3C%3D" + season + "%20and%20seasonId%3E%3D" + season;
     }
 
     @Override
