@@ -65,6 +65,17 @@ class NhlHttpGoalieClientTest {
     }
 
     @Test
+    void asksForGoalieTeamSplitsInTheOnlyShapeNhlStatsAccepts() {
+        assertThat(NhlHttpGoalieClient.goalieSummaryUrl("20262027", 6, 50)).isEqualTo(
+                "https://api.nhle.com/stats/rest/en/goalie/summary?isAggregate=false&isGame=false"
+                + "&sort=%5B%7B%22property%22:%22wins%22,%22direction%22:%22DESC%22%7D,"
+                + "%7B%22property%22:%22savePct%22,%22direction%22:%22DESC%22%7D,"
+                + "%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D"
+                + "&start=50&limit=50&cayenneExp=franchiseId%3D6%20and%20gameTypeId%3D2"
+                + "%20and%20seasonId%3C%3D20262027%20and%20seasonId%3E%3D20262027");
+    }
+
+    @Test
     void mapsRegularSeasonTeamSplitRowsAndExcludesPlayoffAndAggregateRows() throws Exception {
         List<NhlGoalieSeasonRow> rows = client.toRegularSeasonTeamSplits(objectMapper.readTree("""
                 { "data": [
