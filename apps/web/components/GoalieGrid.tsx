@@ -1,18 +1,7 @@
 "use client"
 import { useState } from "react"
 import Goalie from "./Goalie"
-
-// Below this many shots faced, save percentage and GSAx are mostly luck.
-const MIN_SHOTS = 150
-type GoalieStats = {
-  shotLocationSummary?: { locationCode?: string; goalsAgainst?: number; saves?: number }[]
-  gsax?: { gsax: number } | null
-}
-// The NHL's all-locations summary row; the rows arrive in no fixed order.
-const shotsFaced = (g: GoalieStats) => {
-  const all = g.shotLocationSummary?.find((row) => row.locationCode === "all")
-  return (all?.goalsAgainst ?? 0) + (all?.saves ?? 0)
-}
+import { MIN_SHOTS, shotsFaced, type GoalieStats } from "@/lib/goalies"
 
 const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
   const [selectedTeam, setSelectedTeam] = useState("ALL")

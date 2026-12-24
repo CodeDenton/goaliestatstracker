@@ -1,6 +1,4 @@
-"use client"
-import { useState } from "react"
-import GoalieModal from "./GoalieModal"
+import Link from "next/link"
 import { fmtGsax, gsaxColor } from "@/lib/gsax"
 
 const fmtSv = (v: number) => v.toFixed(3).substring(1)
@@ -37,11 +35,6 @@ const winsColor = (v : number) =>
 
 const Goalie = ({ data, rank, sortBy }: any) => {
 
-  //View goalie JSON
-  // console.log(data)
-
-  const [showModal, setShowModal] = useState(false)
-
   const teamLogo = data?.player?.team?.teamLogo?.light ?? data?.player?.team?.teamLogo?.dark
   const firstName = data?.player?.firstName?.default
   const lastName = data?.player?.lastName?.default
@@ -60,10 +53,9 @@ const Goalie = ({ data, rank, sortBy }: any) => {
 
 
   return (
-    <>
-      <div
-        onClick={() => setShowModal(true)}
-        className="group relative bg-card border border-line rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:border-cocoa"
+    <Link
+        href={`/goalies/${data?.player?.id}`}
+        className="group relative block bg-card border border-line rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:border-cocoa"
       >
         {/* Rank badge */}
         <div className="absolute top-3 left-3 text-[10px] font-bold text-muted tabular-nums">
@@ -136,21 +128,9 @@ const Goalie = ({ data, rank, sortBy }: any) => {
 
         {/* View Zone Map */}
         <div className="mt-4 text-center text-[9px] text-muted uppercase tracking-wider group-hover:text-cocoa transition-colors">
-          View zone map →
+          View full profile →
         </div>
-      </div>
-
-      {showModal && (
-        <GoalieModal
-          data={data}
-          firstName={firstName}
-          lastName={lastName}
-          headshot={headshot}
-          teamLogo={teamLogo}
-          onClose={() => setShowModal(false)}
-        />
-      )}
-    </>
+    </Link>
   )
 }
 
