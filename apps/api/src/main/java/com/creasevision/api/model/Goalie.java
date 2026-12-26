@@ -7,6 +7,8 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import org.hibernate.annotations.BatchSize;
+
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
@@ -49,9 +51,13 @@ public class Goalie {
     private Double goalsAgainstAvg;
     private Double savePctg;
 
+    // Listing every goalie touches both collections for each one. Batching loads them for up to 100 goalies
+    // per query instead of one query per goalie, which cost seconds at Supabase's round-trip time.
+    @BatchSize(size = 100)
     @OneToMany(mappedBy = "goalie", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ShotLocationSummary> shotLocationSummary;
 
+    @BatchSize(size = 100)
     @OneToMany(mappedBy = "goalie", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ShotLocationDetail> shotLocationDetails;
 
