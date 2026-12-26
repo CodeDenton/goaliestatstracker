@@ -3,8 +3,8 @@ package com.creasevision.api.service;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.stream.Collectors;
 
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,6 +23,9 @@ public class GoalieService {
     private final GsaxService gsaxService;
     private final NhlImportProperties properties;
 
+    /** Every goalie who has played this season. Cached until the next refresh (NhlIngestionService). */
+    // sync: after the cache is cleared, one request rebuilds the list while the others wait for it.
+    @Cacheable(cacheNames = "goalies", sync = true)
     @Transactional(readOnly = true)
     public List<GoalieDTO> getAllGoalies() {
         Map<Long, GsaxService.GoalieGsax> gsax = gsaxService.season(properties.getSeason());
@@ -30,7 +33,7 @@ public class GoalieService {
                 .stream()
                 .filter(goalie -> hasPlayed(goalie, gsax))
                 .map(goalie -> withGsax(GoalieDTO.fromEntity(goalie), gsax))
-                .collect(Collectors.toList());
+                .toList(); // unmodifiable: every request shares this cached list
     }
 
     @Transactional(readOnly = true)
