@@ -77,12 +77,7 @@ Configure these values without committing their contents:
 
 ### Starting a new season
 
-The season the site shows comes from one setting, `NHL_SEASON` (an NHL season ID such as `20272028`). The API uses it for the nightly refresh and the web app uses it for its "2027–28" labels. When a new season starts, set it in both places and redeploy:
-
-- Render environment variable: `NHL_SEASON`
-- Vercel environment variable: `NHL_SEASON`
-
-If it is unset, both fall back to `20262027`.
+The season comes from one setting, the Render environment variable `NHL_SEASON` (an NHL season ID such as `20272028`; it defaults to `20262027`). The API imports and serves that season, and the web app reads it from `GET /api/season` for its labels. To start a new season, change it on Render; the site's labels follow within the hour.
 
 To run a deliberate one-off season import locally, pass the NHL season ID when starting the API. This command is disabled unless the property is supplied:
 

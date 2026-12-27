@@ -1,7 +1,5 @@
-// The season the site shows. It comes from NHL_SEASON, the same setting the API reads, so a rollover is
-// that one value on Render (API) and Vercel (web). Read on the server; client components get the label as a prop.
-
-const DEFAULT_SEASON = "20262027"
+// The API decides the season (its NHL_SEASON); the web app only labels it. Read on the server;
+// client components get the label as a prop.
 
 /** An NHL season id such as "20262027" as the site writes it: "2026–27". */
 export function seasonLabel(seasonId: string) {
@@ -9,6 +7,10 @@ export function seasonLabel(seasonId: string) {
   return `${seasonId.slice(0, 4)}–${seasonId.slice(6)}`
 }
 
-export const currentSeason = () => process.env.NHL_SEASON?.trim() || DEFAULT_SEASON
-
-export const currentSeasonLabel = () => seasonLabel(currentSeason())
+/** The label for the season the API serves. Cached hourly, like the goalie data it labels. */
+export async function fetchSeasonLabel() {
+  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/season`, { next: { revalidate: 3600 } })
+  if (!res.ok) throw new Error(`Season API failed with ${res.status}`)
+  const { season }: { season: string } = await res.json()
+  return seasonLabel(season)
+}

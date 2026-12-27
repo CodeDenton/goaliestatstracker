@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import GameCard from "@/components/games/GameCard"
-import { currentSeasonLabel } from "@/lib/season"
+import { seasonLabel } from "@/lib/season"
 import TeamFilter from "@/components/games/TeamFilter"
 import { fetchGames, formatDay, NHL_TEAMS, PAGE_SIZE } from "@/lib/games"
 
@@ -17,7 +17,7 @@ export default async function GamesPage({ searchParams }: Props) {
   const team = NHL_TEAMS.some((t) => t.abbreviation === params.team) ? params.team : undefined
   const page = Math.max(0, Number.parseInt(params.page ?? "0", 10) || 0)
   const data = await fetchGames(page, team)
-  const season = currentSeasonLabel()
+  const season = seasonLabel(data.season)
 
   // Rows arrive newest first, and grouping keeps that order.
   const days = Object.entries(Object.groupBy(data.rows, (game) => game.gameDate))

@@ -32,7 +32,6 @@ const GROUPS = Array.from(new Set(METRICS.map((m) => m.group)))
 
 const teamName = (abbrev: string) => NHL_TEAMS.find((t) => t.abbreviation === abbrev)?.name ?? abbrev
 
-/** `season` is the label for the season shown, e.g. "2026–27". */
 const GoalieGrid = ({ goalies, season }: { goalies: GoalieStats[]; season: string }) => {
   const [search, setSearch] = useState("")
   const [team, setTeam] = useState(DEFAULTS.team)

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { currentSeasonLabel, seasonLabel } from "./season"
+import { fetchSeasonLabel, seasonLabel } from "./season"
 
 describe("seasonLabel", () => {
   it("writes a season id the way the site shows it", () => {
@@ -12,11 +12,11 @@ describe("seasonLabel", () => {
   })
 })
 
-describe("currentSeasonLabel", () => {
-  afterEach(() => vi.unstubAllEnvs())
+describe("fetchSeasonLabel", () => {
+  afterEach(() => vi.unstubAllGlobals())
 
-  it("follows NHL_SEASON, the setting the API reads", () => {
-    vi.stubEnv("NHL_SEASON", "20272028")
-    expect(currentSeasonLabel()).toBe("2027–28")
+  it("labels the season the API reports", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ season: "20272028" })))
+    await expect(fetchSeasonLabel()).resolves.toBe("2027–28")
   })
 })
