@@ -1,5 +1,5 @@
 import Link from "next/link"
-import type { GoalieStats } from "@/lib/goalies"
+import { RECENT_GAMES, recentGsax, type GoalieStats } from "@/lib/goalies"
 import { fmtGsax } from "@/lib/gsax"
 import { metricById, type Metric } from "@/lib/goalieMetrics"
 
@@ -20,8 +20,6 @@ const COLUMNS: { metric: Metric; header: string; title?: string }[] = [
   { metric: metricById("winPct"), header: "Win %", title: "Wins as a share of decisions" },
 ]
 
-const RECENT_GAMES = 10
-
 type Props = {
   goalies: GoalieStats[]
   sortId: string
@@ -40,14 +38,15 @@ const SortArrow = ({ active, reversed, higherIsBetter }: { active: boolean; reve
   )
 }
 
+// The header and hovered rows share one opaque tint (#f8f6f3), so the pinned columns match the cells beside them.
 const GoalieTable = ({ goalies, sortId, reversed, onSort }: Props) => (
   <div className="animate-rise overflow-hidden rounded-2xl border border-line bg-card">
     <div className="overflow-x-auto">
       <table className="w-full min-w-[1100px] border-collapse text-sm tabular-nums">
         <thead>
-          <tr className="border-b border-line bg-paper/60 text-[11px] uppercase tracking-wider text-muted">
-            <th scope="col" className="sticky left-0 z-20 bg-[#f8f6f3] py-3 pl-5 pr-2 text-left font-semibold">#</th>
-            <th scope="col" className="sticky left-10 z-20 bg-[#f8f6f3] px-3 py-3 text-left font-semibold shadow-[1px_0_0_var(--color-line)]">Goalie</th>
+          <tr className="border-b border-line bg-[#f8f6f3] text-[11px] uppercase tracking-wider text-muted">
+            <th scope="col" className="sticky left-0 z-20 w-14 min-w-14 bg-[#f8f6f3] py-3 pl-5 pr-2 text-left font-semibold">#</th>
+            <th scope="col" className="sticky left-14 z-20 bg-[#f8f6f3] px-3 py-3 text-left font-semibold shadow-[1px_0_0_var(--color-line)]">Goalie</th>
             {COLUMNS.map(({ metric, header, title }) => {
               const active = metric.id === sortId
               return (
@@ -64,25 +63,25 @@ const GoalieTable = ({ goalies, sortId, reversed, onSort }: Props) => (
                     className="group inline-flex w-full items-center justify-end gap-1 whitespace-nowrap py-3 uppercase tracking-wider transition-colors hover:text-ink"
                   >
                     {header}
-                    <SortArrow active={active} reversed={reversed} higherIsBetter={metric.higherIsBetter} />
+                    {/* A click on another column sorts it best first, so its preview arrow shows that, not the current order. */}
+                    <SortArrow active={active} reversed={active ? reversed : false} higherIsBetter={metric.higherIsBetter} />
                   </button>
                 </th>
               )
             })}
-            <th scope="col" className="whitespace-nowrap px-3 py-3 pr-5 text-right font-semibold" title="GSAx over the last 10 games">Last 10</th>
+            <th scope="col" className="whitespace-nowrap px-3 py-3 pr-5 text-right font-semibold" title={`GSAx over the last ${RECENT_GAMES} games`}>Last {RECENT_GAMES}</th>
           </tr>
         </thead>
         <tbody>
           {goalies.map((g, index) => {
             const { player } = g
-            const recent = (g.gsax?.games ?? []).slice(-RECENT_GAMES)
-            const recentGsax = recent.reduce((sum, game) => sum + game.gsax, 0)
+            const recent = recentGsax(g)
             return (
-              <tr key={player.id} className="group/row border-b border-line-soft last:border-0 transition-colors hover:bg-paper/70">
-                <td className="sticky left-0 z-10 bg-card py-2.5 pl-5 pr-2 text-xs font-semibold text-muted transition-colors group-hover/row:bg-[#f8f6f3]">
+              <tr key={player.id} className="group/row border-b border-line-soft last:border-0 transition-colors hover:bg-[#f8f6f3]">
+                <td className="sticky left-0 z-10 w-14 min-w-14 bg-card py-2.5 pl-5 pr-2 text-xs font-semibold text-muted transition-colors group-hover/row:bg-[#f8f6f3]">
                   {index + 1}
                 </td>
-                <td className="sticky left-10 z-10 bg-card px-3 py-2.5 shadow-[1px_0_0_var(--color-line-soft)] transition-colors group-hover/row:bg-[#f8f6f3]">
+                <td className="sticky left-14 z-10 bg-card px-3 py-2.5 shadow-[1px_0_0_var(--color-line-soft)] transition-colors group-hover/row:bg-[#f8f6f3]">
                   <Link href={`/goalies/${player.id}`} className="flex items-center gap-2.5 whitespace-nowrap">
                     {player.headshot ? (
                       <img src={player.headshot} alt="" className="h-8 w-8 shrink-0 rounded-full border border-line-strong bg-sand object-cover" />
@@ -109,7 +108,7 @@ const GoalieTable = ({ goalies, sortId, reversed, onSort }: Props) => (
                     </td>
                   )
                 })}
-                <td className="px-3 py-2.5 pr-5 text-right text-ink-soft">{recent.length ? fmtGsax(recentGsax) : "—"}</td>
+                <td className="px-3 py-2.5 pr-5 text-right text-ink-soft">{recent.games ? fmtGsax(recent.total) : "—"}</td>
               </tr>
             )
           })}

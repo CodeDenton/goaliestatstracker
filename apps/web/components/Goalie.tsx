@@ -1,11 +1,10 @@
 import Link from "next/link"
-import type { GoalieStats } from "@/lib/goalies"
+import { recentGsax, type GoalieStats } from "@/lib/goalies"
 import { fmtGsax } from "@/lib/gsax"
 import { metricById, type Metric } from "@/lib/goalieMetrics"
 
 // The grid under the headline number; whichever stat is the headline drops out.
 const DETAIL = ["savePctg", "gsax", "gaa", "highSv", "shots", "gamesPlayed", "winPct"].map(metricById)
-const RECENT_GAMES = 10
 
 type Props = {
   data: GoalieStats
@@ -23,8 +22,7 @@ const Goalie = ({ data, rank, metric }: Props) => {
   const identity = [player.sweaterNumber != null && `#${player.sweaterNumber}`, player.team?.commonName?.default ?? player.team?.abbrev]
     .filter(Boolean).join(" · ")
 
-  const recent = (data.gsax?.games ?? []).slice(-RECENT_GAMES)
-  const recentGsax = recent.reduce((sum, g) => sum + g.gsax, 0)
+  const recent = recentGsax(data)
 
   return (
     <Link
@@ -74,9 +72,9 @@ const Goalie = ({ data, rank, metric }: Props) => {
         </dl>
 
         <div className="mt-auto flex items-baseline justify-between gap-2 border-t pt-3 text-[11px] border-line-soft text-muted">
-          {recent.length > 0 ? (
-            <span title={`Goals saved above expected over the last ${recent.length} games`}>
-              Last {recent.length}: <span className="font-semibold tabular-nums text-ink">{fmtGsax(recentGsax)}</span> GSAx
+          {recent.games > 0 ? (
+            <span title={`Goals saved above expected over the last ${recent.games} games`}>
+              Last {recent.games}: <span className="font-semibold tabular-nums text-ink">{fmtGsax(recent.total)}</span> GSAx
             </span>
           ) : <span />}
           <span className="font-semibold transition-colors transition-colors group-hover:text-cocoa">View profile <span className="arrow">→</span></span>

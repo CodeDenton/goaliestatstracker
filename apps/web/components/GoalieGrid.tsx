@@ -1,5 +1,5 @@
 "use client"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useSyncExternalStore } from "react"
 import Goalie from "./Goalie"
 import GoalieTable from "./GoalieTable"
 import Select, { control, fieldLabel as label, panel } from "@/components/ui/Select"
@@ -12,6 +12,22 @@ import {
 
 const DEFAULTS = { sort: "savePctg", team: "", min: "shots" as MinimumBasis, minValue: MIN_SHOTS, reversed: false }
 
+// The Cards / Table choice is kept in the browser, so Back from a profile and later visits open the same view.
+// useSyncExternalStore renders "cards" on the server and during hydration, then switches to the saved view.
+type View = "cards" | "table"
+const VIEW_KEY = "goalies-view"
+const viewListeners = new Set<() => void>()
+const readView = (): View => (localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards")
+const saveView = (view: View) => {
+  localStorage.setItem(VIEW_KEY, view)
+  viewListeners.forEach((listener) => listener())
+}
+const subscribeView = (listener: () => void) => {
+  viewListeners.add(listener)
+  window.addEventListener("storage", listener)
+  return () => { viewListeners.delete(listener); window.removeEventListener("storage", listener) }
+}
+
 const GROUPS = Array.from(new Set(METRICS.map((m) => m.group)))
 
 const teamName = (abbrev: string) => NHL_TEAMS.find((t) => t.abbreviation === abbrev)?.name ?? abbrev
@@ -23,7 +39,7 @@ const GoalieGrid = ({ goalies }: { goalies: GoalieStats[] }) => {
   const [reversed, setReversed] = useState(DEFAULTS.reversed)
   const [basis, setBasis] = useState<MinimumBasis>(DEFAULTS.min)
   const [minimum, setMinimum] = useState(DEFAULTS.minValue)
-  const [view, setView] = useState<"cards" | "table">("cards")
+  const view = useSyncExternalStore(subscribeView, readView, (): View => "cards")
 
   const sortByColumn = (id: string) => {
     if (id === sortId) setReversed((r) => !r)
@@ -190,7 +206,7 @@ const GoalieGrid = ({ goalies }: { goalies: GoalieStats[] }) => {
                   key={value}
                   type="button"
                   aria-pressed={view === value}
-                  onClick={() => setView(value)}
+                  onClick={() => saveView(value)}
                   className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition-colors ${
                     view === value ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink"
                   }`}

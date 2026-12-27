@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { GoalieStats } from "@/lib/goalies"
+import { recentGsax, type GoalieStats } from "@/lib/goalies"
 import { meetsMinimum, metricById, sortGoalies } from "@/lib/goalieMetrics"
 
 const goalie = (id: number, { gaa, gsax, shots = 0, gp = 0 }: { gaa?: number; gsax?: number; shots?: number; gp?: number }) =>
@@ -32,5 +32,15 @@ describe("meetsMinimum", () => {
     expect(meetsMinimum(g, "shots", 150)).toBe(true)
     expect(meetsMinimum(g, "games", 10)).toBe(false)
     expect(meetsMinimum(g, "none", 10)).toBe(true)
+  })
+})
+
+describe("recentGsax", () => {
+  it("adds up the newest games, which come last", () => {
+    const games = [5, 1, -1, 2].map((gsax, i) => ({ gameId: i, gameDate: null, gsax, seasonGsax: 0, expectedGoalsAgainst: 0 }))
+    const g = { ...goalie(1, {}), gsax: { games } } as unknown as GoalieStats
+
+    expect(recentGsax(g, 3)).toEqual({ games: 3, total: 2 })
+    expect(recentGsax(goalie(2, {}))).toEqual({ games: 0, total: 0 })
   })
 })
