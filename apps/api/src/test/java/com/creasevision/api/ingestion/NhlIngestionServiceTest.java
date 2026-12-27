@@ -1,6 +1,9 @@
 package com.creasevision.api.ingestion;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -17,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.ArgumentCaptor;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.cache.concurrent.ConcurrentMapCacheManager;
 
 import com.creasevision.api.model.Goalie;
 import com.creasevision.api.repository.GoalieRepository;
@@ -38,14 +42,16 @@ class NhlIngestionServiceTest {
     @Mock private com.creasevision.api.xg.XgScoringService xg;
 
     private NhlIngestionService service;
+    private final ConcurrentMapCacheManager caches =
+            new ConcurrentMapCacheManager(NhlIngestionService.RESPONSE_CACHES.toArray(String[]::new));
 
     @BeforeEach
     void setUp() {
         NhlImportProperties properties = new NhlImportProperties();
         properties.setSeason("20262027");
         properties.setSituation("2");
-        when(importRuns.save(org.mockito.ArgumentMatchers.any())).thenAnswer(invocation -> invocation.getArgument(0));
-        service = new NhlIngestionService(nhlGoalieClient, goalieRepository, properties, importRuns, seasons, seasonImport, gameImport, xg);
+        lenient().when(importRuns.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        service = new NhlIngestionService(nhlGoalieClient, goalieRepository, properties, importRuns, seasons, seasonImport, gameImport, xg, caches);
     }
 
     @Test
@@ -118,17 +124,67 @@ class NhlIngestionServiceTest {
     }
 
     @Test
-    void aRefreshThatFailsDuringSetupDoesNotBlockTheNextOne() {
+    void aRefreshThatFailsCheckingTheSeasonDoesNotBlockTheNextOne() {
         when(seasons.existsById("20262027"))
                 .thenThrow(new IllegalStateException("database unavailable"))
                 .thenReturn(true);
         when(nhlGoalieClient.fetchGoalies("20262027", "2")).thenReturn(List.of(goalie(1L)));
         stubSuccessfulDetailImports();
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(service::refreshCurrentSeason)
-                .hasMessage("database unavailable");
+        assertThatThrownBy(service::refreshCurrentSeason).hasMessage("database unavailable");
 
         assertThat(service.refreshCurrentSeason().status()).isEqualTo(NhlIngestionService.Status.SUCCESS);
+    }
+
+    @Test
+    void aRefreshThatFailsRecordingItsStartDoesNotBlockTheNextOne() {
+        when(seasons.existsById("20262027")).thenReturn(true);
+        when(importRuns.save(any()))
+                .thenThrow(new IllegalStateException("database unavailable"))
+                .thenAnswer(invocation -> invocation.getArgument(0));
+        when(nhlGoalieClient.fetchGoalies("20262027", "2")).thenReturn(List.of(goalie(1L)));
+        stubSuccessfulDetailImports();
+
+        assertThatThrownBy(service::refreshCurrentSeason).hasMessage("database unavailable");
+
+        assertThat(service.refreshCurrentSeason().status()).isEqualTo(NhlIngestionService.Status.SUCCESS);
+    }
+
+    @Test
+    void clearsCachedResponsesEvenWhenTheRefreshThrows() {
+        // A page cached while the refresh is running, from half-written data.
+        when(seasons.existsById("20262027")).thenAnswer(invocation -> {
+            caches.getCache("goalies").put("all", "half-refreshed");
+            throw new IllegalStateException("database unavailable");
+        });
+
+        assertThatThrownBy(service::refreshCurrentSeason).hasMessage("database unavailable");
+
+        assertThat(caches.getCache("goalies").get("all")).isNull();
+    }
+
+    @Test
+    void aRefreshTurnedAwayAsAlreadyRunningLeavesTheCachesAlone() throws Exception {
+        CountDownLatch clientStarted = new CountDownLatch(1);
+        CountDownLatch releaseClient = new CountDownLatch(1);
+        when(nhlGoalieClient.fetchGoalies("20262027", "2")).thenAnswer(invocation -> {
+            clientStarted.countDown();
+            assertThat(releaseClient.await(5, TimeUnit.SECONDS)).isTrue();
+            return List.of(goalie(1L));
+        });
+        stubSuccessfulDetailImports();
+
+        CompletableFuture<NhlIngestionService.ImportResult> first =
+                CompletableFuture.supplyAsync(service::refreshCurrentSeason);
+        assertThat(clientStarted.await(5, TimeUnit.SECONDS)).isTrue();
+        caches.getCache("game-index").put("page-0", "cached");
+
+        assertThat(service.refreshCurrentSeason().status()).isEqualTo(NhlIngestionService.Status.IN_PROGRESS);
+        assertThat(caches.getCache("game-index").get("page-0")).isNotNull();
+
+        releaseClient.countDown();
+        assertThat(first.get(5, TimeUnit.SECONDS).status()).isEqualTo(NhlIngestionService.Status.SUCCESS);
+        assertThat(caches.getCache("game-index").get("page-0")).isNull();
     }
 
     private Goalie goalie(long id) {

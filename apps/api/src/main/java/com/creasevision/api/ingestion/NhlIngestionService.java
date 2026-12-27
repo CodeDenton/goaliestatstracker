@@ -7,8 +7,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.cache.annotation.CacheEvict;
-import org.springframework.cache.annotation.Caching;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.stereotype.Service;
 
 import com.creasevision.api.model.Goalie;
@@ -32,6 +32,7 @@ public class NhlIngestionService {
     private final SeasonImportService seasonImport;
     private final SeasonGameImportService gameImport;
     private final XgScoringService xg;
+    private final CacheManager cacheManager;
     private final AtomicBoolean refreshRunning = new AtomicBoolean(false);
 
     public NhlIngestionService(
@@ -42,7 +43,8 @@ public class NhlIngestionService {
             SeasonRepository seasons,
             SeasonImportService seasonImport,
             SeasonGameImportService gameImport,
-            XgScoringService xg) {
+            XgScoringService xg,
+            CacheManager cacheManager) {
         this.nhlGoalieClient = nhlGoalieClient;
         this.goalieRepository = goalieRepository;
         this.properties = properties;
@@ -51,36 +53,53 @@ public class NhlIngestionService {
         this.seasonImport = seasonImport;
         this.gameImport = gameImport;
         this.xg = xg;
+        this.cacheManager = cacheManager;
     }
 
-    // A refresh changes the data behind every cached response, so drop them all when it starts and again when
-    // it finishes: the first keeps responses cached before the refresh from outliving it, the second drops any
-    // response cached from half-refreshed data while it ran.
-    @Caching(evict = {
-        @CacheEvict(cacheNames = { "game-index", "goalie-compare", "goalie-gsax", "goalies" }, allEntries = true, beforeInvocation = true),
-        @CacheEvict(cacheNames = { "game-index", "goalie-compare", "goalie-gsax", "goalies" }, allEntries = true),
-    })
+    // Every cached API response is built from the data a refresh rewrites.
+    static final List<String> RESPONSE_CACHES = List.of("game-index", "goalie-compare", "goalie-gsax", "goalies");
+
     public ImportResult refreshCurrentSeason() {
         if (!refreshRunning.compareAndSet(false, true)) {
+            // Turned away without touching the caches: wiping them here would let pages re-cache the running
+            // refresh's half-written data every time a caller retries.
             return ImportResult.inProgress(properties.getSeason());
         }
         // Everything after taking the flag, setup included, sits inside this try: a setup failure (a bad season
         // setting, the database down) used to skip the finally and leave every later refresh "already running".
+        // The caches are cleared on the way in, so nothing cached before the refresh outlives it, and on the way
+        // out however it ended, so nothing cached from half-refreshed data while it ran survives either.
+        clearResponseCaches();
         try {
             return refresh();
         } finally {
             refreshRunning.set(false);
+            clearResponseCaches();
+        }
+    }
+
+    private void clearResponseCaches() {
+        for (String name : RESPONSE_CACHES) {
+            Cache cache = cacheManager.getCache(name);
+            if (cache != null) cache.clear();
         }
     }
 
     private ImportResult refresh() {
-        ensureCurrentSeason();
-        ImportRun run = new ImportRun();
-        run.setImportType("CURRENT_SEASON_REFRESH");
-        run.setSeasonId(properties.getSeason());
-        run.setStartedAt(OffsetDateTime.now());
-        run.setStatus("RUNNING");
-        run = importRuns.save(run);
+        ImportRun run;
+        try {
+            ensureCurrentSeason();
+            run = new ImportRun();
+            run.setImportType("CURRENT_SEASON_REFRESH");
+            run.setSeasonId(properties.getSeason());
+            run.setStartedAt(OffsetDateTime.now());
+            run.setStatus("RUNNING");
+            run = importRuns.save(run);
+        } catch (RuntimeException exception) {
+            // No import run exists yet to record this on, so /refresh/latest still shows the previous run.
+            log.error("NHL refresh for season {} failed before it started.", properties.getSeason(), exception);
+            throw exception;
+        }
         try {
             List<Goalie> goalies = nhlGoalieClient.fetchGoalies(
                     properties.getSeason(), properties.getSituation());
