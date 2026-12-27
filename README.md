@@ -75,6 +75,15 @@ Configure these values without committing their contents:
 
 `POST /api/internal/refresh` and `GET /api/internal/refresh/latest` both require that header. The latest endpoint reports the last refresh's timestamps, season, records written, status, and error detail, so a maintainer can diagnose a failed run without exposing the endpoint publicly.
 
+### Starting a new season
+
+The season the site shows comes from one setting, `NHL_SEASON` (an NHL season ID such as `20272028`). The API uses it for the nightly refresh and the web app uses it for its "2027–28" labels. When a new season starts, set it in both places and redeploy:
+
+- Render environment variable: `NHL_SEASON`
+- Vercel environment variable: `NHL_SEASON`
+
+If it is unset, both fall back to `20262027`.
+
 To run a deliberate one-off season import locally, pass the NHL season ID when starting the API. This command is disabled unless the property is supplied:
 
 ```bash
