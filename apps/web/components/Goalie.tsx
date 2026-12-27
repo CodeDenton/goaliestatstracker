@@ -1,135 +1,87 @@
 import Link from "next/link"
-import { fmtGsax, gsaxColor } from "@/lib/gsax"
+import type { GoalieStats } from "@/lib/goalies"
+import { fmtGsax } from "@/lib/gsax"
+import { metricById, type Metric } from "@/lib/goalieMetrics"
 
-const fmtSv = (v: number) => v.toFixed(3).substring(1)
-const fmtGAA = (v: number) => v.toFixed(2)
- 
+// The grid under the headline number; whichever stat is the headline drops out.
+const DETAIL = ["savePctg", "gsax", "gaa", "highSv", "shots", "gamesPlayed", "winPct"].map(metricById)
+const RECENT_GAMES = 10
 
-const svColor = (v: number) =>
-  v >= 0.94 ? "#047857"
-    : v >= 0.91 ? "#4d7c0f"
-      : v >= 0.89 ? "#b45309"
-        : v >= 0.86 ? "#c2410c"
-          : "#b91c1c"
+type Props = {
+  data: GoalieStats
+  rank: number
+  metric: Metric
+}
 
-const gaaColor = (v: number) =>
-  v <= 2.0 ? "#047857"
-  : v <= 2.5 ? "#4d7c0f"
-  : v <= 3.0 ? "#b45309"
-  : v <= 3.5 ? "#c2410c"
-  : "#b91c1c"
+const Goalie = ({ data, rank, metric }: Props) => {
+  const { player } = data
+  const teamLogo = player.team?.teamLogo?.light ?? player.team?.teamLogo?.dark
+  const value = metric.value(data)
+  const detail = DETAIL.filter((m) => m.id !== metric.id).slice(0, 6)
 
-const gpColor = (v: number) =>
-  v >= 60 ? "#047857"
-  : v >= 50 ? "#4d7c0f"
-  : v >= 30 ? "#b45309"
-  : v >= 20 ? "#c2410c"
-  : "#b91c1c"
+  const record = player.wins == null ? null : `${player.wins}–${player.losses ?? 0}–${player.overtimeLosses ?? 0}`
+  const identity = [player.sweaterNumber != null && `#${player.sweaterNumber}`, player.team?.commonName?.default ?? player.team?.abbrev]
+    .filter(Boolean).join(" · ")
 
-const winsColor = (v : number) =>
-  v >= 30 ? "#047857"
-  : v >= 20 ? "#4d7c0f"
-  : v >= 15 ? "#b45309"
-  : v >= 10 ? "#c2410c"
-  : "#b91c1c"
-
-const Goalie = ({ data, rank, sortBy }: any) => {
-
-  const teamLogo = data?.player?.team?.teamLogo?.light ?? data?.player?.team?.teamLogo?.dark
-  const firstName = data?.player?.firstName?.default
-  const lastName = data?.player?.lastName?.default
-  const headshot = data?.player?.headshot
-
-  const all = data?.shotLocationSummary?.[0]
-  const sv = all?.savePctg ?? 0
-  const shots = (all?.goalsAgainst ?? 0) + (all?.saves ?? 0)
-  const saves = all?.saves ?? 0
-  const pct = all?.savePctgPercentile ?? 0
-
-  const gaa = data?.player?.goalsAgainstAvg ?? 0
-  const gp = data?.player?.gamesPlayed ?? 0
-  const wins = data?.player?.wins ?? 0
-  const gsax = data?.gsax?.gsax as number | undefined
-
+  const recent = (data.gsax?.games ?? []).slice(-RECENT_GAMES)
+  const recentGsax = recent.reduce((sum, g) => sum + g.gsax, 0)
 
   return (
     <Link
-        href={`/goalies/${data?.player?.id}`}
-        className="group relative block bg-card border border-line rounded-2xl p-5 cursor-pointer transition-all duration-200 hover:-translate-y-1 hover:border-cocoa"
-      >
-        {/* Rank badge */}
-        <div className="absolute top-3 left-3 text-[10px] font-bold text-muted tabular-nums">
-          #{rank}
-        </div>
-        {/* Team logo watermark */}
+      href={`/goalies/${player.id}`}
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-cocoa/60 hover:shadow-[0_8px_24px_-12px_rgba(42,33,28,0.25)]"
+    >
+      {/* Identity */}
+      <div className="relative flex items-center gap-3.5 overflow-hidden px-5 py-4 border-b border-line-soft bg-paper/60">
         {teamLogo && (
-          <img
-            src={teamLogo}
-            className="absolute right-4 top-4 w-10 h-10 opacity-10 group-hover:opacity-15 transition-opacity"
-          />
+          <img src={teamLogo} alt="" className="pointer-events-none absolute -right-3 -top-4 h-24 w-24 opacity-[0.12] transition-opacity group-hover:opacity-20" />
         )}
-
-        {/* Headshot */}
-        <div className="flex justify-center mb-4">
-          {headshot && (
-            <img
-              src={headshot}
-              className="w-16 h-16 rounded-full border border-line-strong bg-sand object-cover"
-            />
-          )}
-        </div>
-
-        {/* Name */}
-        <div className="text-center mb-4">
-          <div className="text-sm font-semibold text-ink tracking-tight">
-            {firstName} {lastName}
+        {player.headshot ? (
+          <img src={player.headshot} alt="" className="h-14 w-14 shrink-0 rounded-full bg-sand object-cover border border-line-strong" />
+        ) : (
+          <div className="h-14 w-14 shrink-0 rounded-full bg-sand border border-line-strong" />
+        )}
+        <div className="min-w-0">
+          <div className="truncate text-[15px] font-semibold tracking-tight text-ink">
+            {player.firstName.default} {player.lastName.default}
           </div>
-          <div className="text-[10px] text-muted uppercase tracking-widest mt-0.5">
-            {data?.player?.team?.abbrev ?? "NHL"}
-          </div>
+          {identity && <div className="truncate text-xs text-muted">{identity}</div>}
+          {record && <div className="mt-0.5 text-[11px] tabular-nums text-ink-soft">{record} <span className="text-faint">W–L–OT</span></div>}
+        </div>
+        <span className="absolute right-3 top-3 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums bg-card text-muted ring-1 ring-line">
+          #{rank}
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col px-5 pt-4 pb-4">
+        {/* Headline: the stat the list is sorted by */}
+        <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">{metric.label}</div>
+        <div className="text-3xl font-bold leading-tight tracking-tight tabular-nums text-ink">
+          {value == null ? "—" : metric.format(value)}
         </div>
 
-        {/* Divider */}
-        <div className="h-px bg-line-soft mb-4" />
+        {/* Detail */}
+        <dl className="mt-4 mb-4 grid grid-cols-3 gap-x-3 gap-y-3">
+          {detail.map((m) => {
+            const v = m.value(data)
+            return (
+              <div key={m.id}>
+                <dt className="text-[10px] uppercase tracking-wider text-muted">{m.short}</dt>
+                <dd className="text-sm font-semibold tabular-nums text-ink">{v == null ? "—" : m.format(v)}</dd>
+              </div>
+            )
+          })}
+        </dl>
 
-        {/* Save % / GAA */}
-
-        <div className="text-center mb-4">
-          <div
-            className="text-3xl font-bold tracking-tight tabular-nums"
-             style={{ color: sortBy === 'gsax' ? (gsax === undefined ? "#8f8279" : gsaxColor(gsax)) : sortBy === 'gaa' ? gaaColor(gaa) : sortBy === 'gamesPlayed' ? gpColor(gp) : sortBy === "savePctg" ? svColor(sv) : winsColor(wins)}}
-          >
-            {sortBy === 'gsax'
-              ? (gsax === undefined ? "—" : fmtGsax(gsax))
-              : sortBy === 'gaa'
-              ? fmtGAA(gaa)
-              : sortBy === 'gamesPlayed' ? gp
-              : sortBy === 'wins' ? wins
-              : fmtSv(sv)}
-          </div>
-          <div className="text-[9px] text-muted uppercase tracking-widest mt-1">
-            {sortBy === 'gsax' ? 'Goals Saved Above Expected' : sortBy === 'gaa' ? 'Goals Against Avg' : sortBy === 'savePctg' ? 'Save %' : sortBy === 'gamesPlayed' ? 'Games Played' : 'Wins'}
-          </div>
+        <div className="mt-auto flex items-baseline justify-between gap-2 border-t pt-3 text-[11px] border-line-soft text-muted">
+          {recent.length > 0 ? (
+            <span title={`Goals saved above expected over the last ${recent.length} games`}>
+              Last {recent.length}: <span className="font-semibold tabular-nums text-ink">{fmtGsax(recentGsax)}</span> GSAx
+            </span>
+          ) : <span />}
+          <span className="font-semibold transition-colors transition-colors group-hover:text-cocoa">View profile <span className="arrow">→</span></span>
         </div>
-
-        {/* Stats row */}
-        <div className="grid grid-cols-3 gap-2 text-center">
-          {[
-            { label: "Shots", value: shots },
-            { label: "Saves", value: saves },
-            { label: "Pctile", value: `${Math.round(pct * 100)}th` },
-          ].map(({ label, value }) => (
-            <div key={label} className="bg-paper rounded-lg py-2">
-              <div className="text-xs font-semibold text-ink">{value}</div>
-              <div className="text-[9px] text-muted uppercase tracking-wider mt-0.5">{label}</div>
-            </div>
-          ))}
-        </div>
-
-        {/* View Zone Map */}
-        <div className="mt-4 text-center text-[9px] text-muted uppercase tracking-wider group-hover:text-cocoa transition-colors">
-          View full profile →
-        </div>
+      </div>
     </Link>
   )
 }

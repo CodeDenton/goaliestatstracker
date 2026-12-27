@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { finalLabel, type GameSummary, type TeamSide } from "@/lib/games"
+import { finalLabel, formatCardDay, type GameSummary, type TeamSide } from "@/lib/games"
 import GoalieAvatar from "./GoalieAvatar"
 import TeamLogo from "./TeamLogo"
 
@@ -28,19 +28,23 @@ const TeamRow = ({ side, won }: { side: TeamSide; won: boolean }) => {
   )
 }
 
-const GameCard = ({ game }: { game: GameSummary }) => {
+/** `showDate` puts the day on the card, for lists that aren't grouped under day headings. */
+const GameCard = ({ game, showDate = false }: { game: GameSummary; showDate?: boolean }) => {
   const awayWon = (game.away.score ?? 0) > (game.home.score ?? 0)
   return (
     <Link
       href={`/games/${game.gameId}`}
       aria-label={`${game.away.name} ${game.away.score} at ${game.home.name} ${game.home.score}, open shot maps`}
-      className="flex flex-col gap-3 rounded-2xl border border-line bg-card px-[18px] py-4 transition-colors hover:border-cocoa focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa"
+      className="group flex h-full flex-col gap-3 rounded-2xl border border-line bg-card px-[18px] py-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-cocoa hover:shadow-[0_8px_24px_-12px_rgba(42,33,28,0.25)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa"
     >
       <TeamRow side={game.away} won={awayWon} />
       <TeamRow side={game.home} won={!awayWon} />
       <div className="flex items-center justify-between border-t border-line-soft pt-2.5 text-[13px]">
-        <span className="font-medium text-muted">{finalLabel(game.lastPeriodType)}</span>
-        <span className="font-semibold text-cocoa">Shot maps →</span>
+        <span className="font-medium text-muted">
+          {showDate && <span className="text-ink-soft">{formatCardDay(game.gameDate)} · </span>}
+          {finalLabel(game.lastPeriodType)}
+        </span>
+        <span className="font-semibold text-cocoa">Shot maps <span className="arrow">→</span></span>
       </div>
     </Link>
   )

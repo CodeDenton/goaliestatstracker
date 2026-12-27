@@ -28,3 +28,57 @@ body {
   color: var(--color-ink);
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
+
+/* Motion: cards rise in as a page loads, skeletons shimmer while data is on its way, and arrows
+   nudge forward on hover. All of it is skipped for people who ask their system for less motion. */
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes progress {
+  0% { transform: translateX(-100%) scaleX(0.3); }
+  50% { transform: translateX(10%) scaleX(0.6); }
+  100% { transform: translateX(100%) scaleX(0.3); }
+}
+
+.animate-rise {
+  animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.skeleton {
+  border-radius: 0.5rem;
+  background: linear-gradient(90deg, var(--color-line-soft) 25%, #f8f5f1 50%, var(--color-line-soft) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+.loading-bar {
+  animation: progress 1.4s ease-in-out infinite;
+  transform-origin: left;
+}
+
+.arrow {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+.group:hover .arrow,
+a:hover > .arrow,
+button:hover > .arrow {
+  transform: translateX(3px);
+}
+.arrow-back {
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+a:hover > .arrow-back {
+  transform: translateX(-3px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise, .skeleton, .loading-bar { animation: none; }
+  .arrow, .arrow-back { transition: none; }
+}

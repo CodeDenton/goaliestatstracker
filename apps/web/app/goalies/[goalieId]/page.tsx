@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import Breadcrumbs from "@/components/Breadcrumbs"
 import { notFound } from "next/navigation"
 import GsaxTrend from "@/components/GsaxTrend"
 import GoalieAvatar from "@/components/games/GoalieAvatar"
@@ -95,9 +95,9 @@ export default async function GoaliePage({ params }: Props) {
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-6 px-6 pt-7 pb-20 font-sans">
-      <Link href="/" className="self-start py-2.5 text-sm font-semibold text-cocoa">← All goalies</Link>
+      <Breadcrumbs trail={[{ href: "/", label: "Goalies" }, { label: fullName(goalie) }]} />
 
-      <section aria-label={`${fullName(goalie)} season summary`} className="overflow-hidden rounded-3xl border border-line bg-card">
+      <section aria-label={`${fullName(goalie)} season summary`} className="animate-rise overflow-hidden rounded-3xl border border-line bg-card">
         {/* Hero band */}
         <div className="relative overflow-hidden bg-cocoa-dark text-white">
           {bio?.heroImage && (

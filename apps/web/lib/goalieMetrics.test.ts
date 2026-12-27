@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest"
+import type { GoalieStats } from "@/lib/goalies"
+import { meetsMinimum, metricById, sortGoalies } from "@/lib/goalieMetrics"
+
+const goalie = (id: number, { gaa, gsax, shots = 0, gp = 0 }: { gaa?: number; gsax?: number; shots?: number; gp?: number }) =>
+  ({
+    player: { id, firstName: { default: "G" }, lastName: { default: String(id) }, goalsAgainstAvg: gaa ?? null, gamesPlayed: gp },
+    shotLocationSummary: [{ locationCode: "all", saves: shots, goalsAgainst: 0, savePctg: 1, savePctgLeagueAvg: 0.9, savePctgPercentile: 0.5 }],
+    shotLocationDetails: [],
+    gsax: gsax == null ? null : { gsax },
+  }) as unknown as GoalieStats
+
+const ids = (gs: GoalieStats[]) => gs.map((g) => g.player.id)
+
+describe("sortGoalies", () => {
+  it("puts the lowest GAA first, since lower is better", () => {
+    const gs = [goalie(1, { gaa: 3.1 }), goalie(2, { gaa: 2.2 }), goalie(3, { gaa: 2.8 })]
+    expect(ids(sortGoalies(gs, metricById("gaa")))).toEqual([2, 3, 1])
+    expect(ids(sortGoalies(gs, metricById("gaa"), true))).toEqual([1, 3, 2])
+  })
+
+  it("keeps goalies with no value last in either direction", () => {
+    const gs = [goalie(1, {}), goalie(2, { gsax: -4 }), goalie(3, { gsax: 6 })]
+    expect(ids(sortGoalies(gs, metricById("gsax")))).toEqual([3, 2, 1])
+    expect(ids(sortGoalies(gs, metricById("gsax"), true))).toEqual([2, 3, 1])
+  })
+})
+
+describe("meetsMinimum", () => {
+  it("filters by shots faced or games played", () => {
+    const g = goalie(1, { shots: 200, gp: 8 })
+    expect(meetsMinimum(g, "shots", 150)).toBe(true)
+    expect(meetsMinimum(g, "games", 10)).toBe(false)
+    expect(meetsMinimum(g, "none", 10)).toBe(true)
+  })
+})
