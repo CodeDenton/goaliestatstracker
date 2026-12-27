@@ -1,11 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-interface Message {
-  role: "user" | "assistant";
-  content: string;
-}
+import { historyFor, type Message } from "@/lib/analyst";
 
 const AnalystPage = () => {
 
@@ -27,55 +23,55 @@ const AnalystPage = () => {
   
 
   const sendMessage = async () => {
-  if (!input.trim() || loading) return;
+    const question = input.trim();
+    if (!question || loading) return;
 
-  const userMessage: Message = { role: "user", content: input };
-  const updatedMessages = [...messages, userMessage];
-  setMessages(updatedMessages);
-  setInput("");
-  setLoading(true);
+    const history = historyFor(messages);
+    setMessages((prev) => [...prev, { role: "user", content: question }]);
+    setInput("");
+    setLoading(true);
 
-  // add empty assistant message to fill in as stream comes in
-  setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
-
-  try {
-    const res = await fetch("/api/analyst", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        question: input,
-        history: updatedMessages.slice(1, -1),
-      }),
-    });
-
-    const reader = res.body?.getReader();
-    const decoder = new TextDecoder();
-
-    if (!reader) return;
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      const chunk = decoder.decode(value);
-      // append each chunk to the last message
+    // Shows `text` as a site notice: in place of the answer if none arrived, after it if one was cut off.
+    const fail = (text: string) =>
       setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = {
-          role: "assistant",
-          content: updated[updated.length - 1].content + chunk,
-        };
-        return updated;
+        const last = prev[prev.length - 1];
+        const rest = last.role === "assistant" && !last.error && !last.content ? prev.slice(0, -1) : prev;
+        return [...rest, { role: "assistant", content: text, error: true }];
       });
+
+    try {
+      const res = await fetch("/api/analyst", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, history }),
+      });
+      if (!res.ok || !res.body) {
+        fail((await res.text()) || "Something went wrong, please try again.");
+        return;
+      }
+
+      // add empty assistant message to fill in as stream comes in
+      setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const chunk = decoder.decode(value, { stream: true });
+        // append each chunk to the last message
+        setMessages((prev) => {
+          const updated = [...prev];
+          const last = updated[updated.length - 1];
+          updated[updated.length - 1] = { ...last, content: last.content + chunk };
+          return updated;
+        });
+      }
+    } catch {
+      fail("Vision lost the connection partway through. Please try again.");
+    } finally {
+      setLoading(false);
     }
-  } catch {
-    setMessages((prev) => [
-      ...prev,
-      { role: "assistant", content: "Something went wrong, please try again." },
-    ]);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   return (
     <div className="h-[calc(100vh-64px)] bg-paper text-ink flex flex-col">
@@ -95,10 +91,13 @@ const AnalystPage = () => {
             className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
+              role={msg.error ? "alert" : undefined}
               className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                 msg.role === "user"
                   ? "bg-cocoa text-white"
-                  : "bg-card border border-line text-ink"
+                  : msg.error
+                    ? "border border-dashed border-line-strong bg-paper text-muted"
+                    : "bg-card border border-line text-ink"
               }`}
             >
               {msg.content}

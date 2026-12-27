@@ -4,7 +4,13 @@ import { checkRateLimit } from "@vercel/firewall";
 
 // Two Vercel Firewall rules (see README): a per-minute limit against bursts, and an hourly cap so one
 // visitor can't keep spending all day. Both must exist; a missing one makes the Analyst refuse.
-const RATE_LIMIT_IDS = ["analyst-chat", "analyst-hourly"] as const;
+// Checked in order, and each check counts a hit, so a request the minute limit turns away never
+// reaches the hourly one and doesn't use up the visitor's hour.
+const RATE_LIMITS = [
+  { id: "analyst-chat", message: "Too many questions at once. Please wait a minute and try again.", retryAfter: "60" },
+  { id: "analyst-hourly", message: "You've reached this hour's limit of questions. Please come back a little later." },
+] as const;
+const UNAVAILABLE = "The Analyst is temporarily unavailable. Please try again later.";
 const MAX_REQUEST_BYTES = 16 * 1024;
 const MAX_QUESTION_LENGTH = 1_000;
 const MAX_HISTORY_MESSAGES = 8;
@@ -54,37 +60,78 @@ const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
+/** The first limit that turns this request away, or null when every limit lets it through. */
+async function rateLimitResponse(req: NextRequest): Promise<Response | null> {
+  for (const limit of RATE_LIMITS) {
+    let result: Awaited<ReturnType<typeof checkRateLimit>>;
+    try {
+      result = await checkRateLimit(limit.id, { request: req });
+    } catch (error) {
+      // Fail closed: the expensive upstream request must not run if its protection is unavailable.
+      console.error(`Analyst rate-limit check ${limit.id} failed`, error);
+      return new Response(UNAVAILABLE, { status: 503 });
+    }
+    if (result.error === "not-found") {
+      console.error(`Analyst rate-limit rule ${limit.id} is not configured`);
+      return new Response(UNAVAILABLE, { status: 503 });
+    }
+    if (result.rateLimited) {
+      const headers: Record<string, string> = { "Cache-Control": "no-store" };
+      if ("retryAfter" in limit) headers["Retry-After"] = limit.retryAfter;
+      return new Response(limit.message, { status: 429, headers });
+    }
+  }
+  return null;
+}
+
+/**
+ * The body as text, or null once it passes MAX_REQUEST_BYTES. Counted while reading, because
+ * Content-Length is the client's word and can be missing (chunked) or wrong.
+ */
+async function readBody(req: NextRequest): Promise<string | null> {
+  const declared = Number(req.headers.get("content-length"));
+  if (declared > MAX_REQUEST_BYTES) return null;
+  if (!req.body) return "";
+
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_REQUEST_BYTES) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  return new TextDecoder().decode(Buffer.concat(chunks));
+}
+
+/** Just the text of Claude's answer, as it streams. */
+async function* answerText(stream: AsyncIterable<Anthropic.MessageStreamEvent>) {
+  for await (const chunk of stream) {
+    if (chunk.type === "content_block_delta" && chunk.delta.type === "text_delta") yield chunk.delta.text;
+  }
+}
+
 export async function POST(req: NextRequest) {
-  let rateLimitResults: Awaited<ReturnType<typeof checkRateLimit>>[];
+  const limited = await rateLimitResponse(req);
+  if (limited) return limited;
 
-  try {
-    rateLimitResults = await Promise.all(RATE_LIMIT_IDS.map((id) => checkRateLimit(id, { request: req })));
-  } catch (error) {
-    // Fail closed: the expensive upstream request must not run if its protection is unavailable.
-    console.error("Analyst rate-limit check failed", error);
-    return new Response("The Analyst is temporarily unavailable. Please try again later.", { status: 503 });
-  }
-
-  const missing = RATE_LIMIT_IDS.filter((_, i) => rateLimitResults[i].error === "not-found");
-  if (missing.length) {
-    console.error(`Analyst rate-limit rule not configured: ${missing.join(", ")}`);
-    return new Response("The Analyst is temporarily unavailable. Please try again later.", { status: 503 });
-  }
-
-  if (rateLimitResults.some((result) => result.rateLimited)) {
-    return new Response("Too many requests. Please wait a minute and try again.", {
-      status: 429,
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
-
-  const contentLength = Number(req.headers.get("content-length") ?? 0);
-  if (contentLength > MAX_REQUEST_BYTES) {
+  const text = await readBody(req);
+  if (text === null) {
     return new Response("Request is too large.", { status: 413 });
   }
 
   try {
-    const body: unknown = await req.json();
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      return new Response("Invalid request.", { status: 400 });
+    }
     if (!body || typeof body !== "object") {
       return new Response("Invalid request.", { status: 400 });
     }
@@ -173,15 +220,26 @@ export async function POST(req: NextRequest) {
       messages: conversationHistory,
     });
 
+    // Wait for the first piece of text before answering, so a failure at the start (overloaded,
+    // out of credits) still gets a proper error response instead of a broken 200.
+    const texts = answerText(stream)[Symbol.asyncIterator]();
+    const first = await texts.next();
+
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
-        for await (const chunk of stream) {
-          if (chunk.type === "content_block_delta" && chunk.delta.type === "text_delta") {
-            controller.enqueue(encoder.encode(chunk.delta.text));
+        try {
+          if (!first.done) controller.enqueue(encoder.encode(first.value));
+          for (let next = await texts.next(); !next.done; next = await texts.next()) {
+            controller.enqueue(encoder.encode(next.value));
           }
+          controller.close();
+        } catch (error) {
+          // The 200 is already sent, so the only signal left is to break the stream: the page
+          // reads that as a failed answer instead of a short one.
+          console.error("Analyst answer failed partway", error);
+          controller.error(error);
         }
-        controller.close();
       },
     });
 
