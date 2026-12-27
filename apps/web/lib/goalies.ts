@@ -97,6 +97,14 @@ export function leagueRank(goalies: GoalieStats[], goalieId: number, value: (g: 
   return index < 0 ? null : { rank: index + 1, of: ranked.length }
 }
 
+export const RECENT_GAMES = 10
+
+/** GSAx over the goalie's most recent games. `gsax.games` arrives oldest first, so the last entries are the newest. */
+export function recentGsax(goalie: GoalieStats, count = RECENT_GAMES) {
+  const games = (goalie.gsax?.games ?? []).slice(-count)
+  return { games: games.length, total: games.reduce((sum, game) => sum + game.gsax, 0) }
+}
+
 export const ordinal = (n: number) => {
   const suffixes = ["th", "st", "nd", "rd"]
   const v = n % 100

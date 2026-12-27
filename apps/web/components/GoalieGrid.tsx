@@ -1,6 +1,7 @@
 "use client"
-import { useMemo, useState } from "react"
+import { useMemo, useState, useSyncExternalStore } from "react"
 import Goalie from "./Goalie"
+import GoalieTable from "./GoalieTable"
 import Select, { control, fieldLabel as label, panel } from "@/components/ui/Select"
 import { MIN_SHOTS, type GoalieStats } from "@/lib/goalies"
 import { NHL_TEAMS } from "@/lib/games"
@@ -10,6 +11,22 @@ import {
 } from "@/lib/goalieMetrics"
 
 const DEFAULTS = { sort: "savePctg", team: "", min: "shots" as MinimumBasis, minValue: MIN_SHOTS, reversed: false }
+
+// The Cards / Table choice is kept in the browser, so Back from a profile and later visits open the same view.
+// useSyncExternalStore renders "cards" on the server and during hydration, then switches to the saved view.
+type View = "cards" | "table"
+const VIEW_KEY = "goalies-view"
+const viewListeners = new Set<() => void>()
+const readView = (): View => (localStorage.getItem(VIEW_KEY) === "table" ? "table" : "cards")
+const saveView = (view: View) => {
+  localStorage.setItem(VIEW_KEY, view)
+  viewListeners.forEach((listener) => listener())
+}
+const subscribeView = (listener: () => void) => {
+  viewListeners.add(listener)
+  window.addEventListener("storage", listener)
+  return () => { viewListeners.delete(listener); window.removeEventListener("storage", listener) }
+}
 
 const GROUPS = Array.from(new Set(METRICS.map((m) => m.group)))
 
@@ -22,6 +39,12 @@ const GoalieGrid = ({ goalies }: { goalies: GoalieStats[] }) => {
   const [reversed, setReversed] = useState(DEFAULTS.reversed)
   const [basis, setBasis] = useState<MinimumBasis>(DEFAULTS.min)
   const [minimum, setMinimum] = useState(DEFAULTS.minValue)
+  const view = useSyncExternalStore(subscribeView, readView, (): View => "cards")
+
+  const sortByColumn = (id: string) => {
+    if (id === sortId) setReversed((r) => !r)
+    else { setSortId(id); setReversed(false) }
+  }
 
   const metric = metricById(sortId)
 
@@ -171,11 +194,33 @@ const GoalieGrid = ({ goalies }: { goalies: GoalieStats[] }) => {
               </>
             )}
           </p>
-          {!isDefault && (
-            <button type="button" onClick={reset} className="rounded-full bg-sand/60 px-2.5 py-1 font-semibold text-cocoa transition-colors hover:bg-sand">
-              Reset filters
-            </button>
-          )}
+          <div className="flex items-center gap-3">
+            {!isDefault && (
+              <button type="button" onClick={reset} className="rounded-full bg-sand/60 px-2.5 py-1 font-semibold text-cocoa transition-colors hover:bg-sand">
+                Reset filters
+              </button>
+            )}
+            <div role="group" aria-label="View" className="flex rounded-lg border border-line-strong bg-paper p-0.5">
+              {([["cards", "Cards"], ["table", "Table"]] as const).map(([value, text]) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={view === value}
+                  onClick={() => saveView(value)}
+                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                    view === value ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink"
+                  }`}
+                >
+                  <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5">
+                    {value === "cards"
+                      ? <path d="M2.5 2.5h4.5v4.5H2.5zM9 2.5h4.5v4.5H9zM2.5 9h4.5v4.5H2.5zM9 9h4.5v4.5H9z" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+                      : <path d="M2.5 3.5h11M2.5 6.5h11M2.5 9.5h11M2.5 12.5h11" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />}
+                  </svg>
+                  {text}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </div>
 
@@ -183,6 +228,8 @@ const GoalieGrid = ({ goalies }: { goalies: GoalieStats[] }) => {
       <section className="max-w-7xl mx-auto px-6 pb-16">
         {shown.length === 0 ? (
           <p className="py-16 text-center text-sm text-muted">No goalies match these filters.</p>
+        ) : view === "table" ? (
+          <GoalieTable goalies={shown} sortId={sortId} reversed={reversed} onSort={sortByColumn} />
         ) : (
           <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5">
             {shown.map((g, index) => (
