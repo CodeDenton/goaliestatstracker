@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import Breadcrumbs from "@/components/Breadcrumbs"
+import { fetchSeasonLabel } from "@/lib/season"
 import { notFound } from "next/navigation"
 import GsaxTrend from "@/components/GsaxTrend"
 import GoalieAvatar from "@/components/games/GoalieAvatar"
@@ -44,7 +45,7 @@ export default async function GoaliePage({ params }: Props) {
   const { goalie, goalies } = found
   const { player, gsax } = goalie
   const id = player.id
-  const gameLog = await fetchGameLog(id)
+  const [gameLog, season] = await Promise.all([fetchGameLog(id), fetchSeasonLabel()])
   // NHL's season numbers can lag our own game log (or be missing for a goalie who barely played),
   // so fall back to totals from the games we have.
   const team = player.team.abbrev ?? gameLog[0]?.team ?? null
@@ -121,7 +122,7 @@ export default async function GoaliePage({ params }: Props) {
                 </p>
                 <h1 className="mt-1 text-4xl font-bold tracking-tight md:text-5xl">{fullName(goalie)}</h1>
                 <p className="mt-2 text-sm text-white/80 tabular-nums">
-                  2026–27 · {player.gamesPlayed ?? gameLog.length} GP ·{" "}
+                  {season && <>{season} · </>}{player.gamesPlayed ?? gameLog.length} GP ·{" "}
                   <span className="font-semibold text-white">{player.wins ?? 0}–{player.losses ?? 0}–{player.overtimeLosses ?? 0}</span>
                   {shutouts != null && <> · {shutouts} SO</>}
                 </p>

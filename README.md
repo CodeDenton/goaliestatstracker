@@ -75,6 +75,10 @@ Configure these values without committing their contents:
 
 `POST /api/internal/refresh` and `GET /api/internal/refresh/latest` both require that header. The latest endpoint reports the last refresh's timestamps, season, records written, status, and error detail, so a maintainer can diagnose a failed run without exposing the endpoint publicly.
 
+### Starting a new season
+
+The season comes from one setting, the Render environment variable `NHL_SEASON` (an NHL season ID such as `20272028`; it defaults to `20262027`). The API imports and serves that season, and the web app reads it from `GET /api/season` for its labels. To start a new season, change it on Render; the site's labels follow within the hour.
+
 To run a deliberate one-off season import locally, pass the NHL season ID when starting the API. This command is disabled unless the property is supplied:
 
 ```bash
