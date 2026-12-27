@@ -41,7 +41,15 @@ The public Analyst endpoint calls Anthropic and must be protected by Vercel's Fi
 - Strategy: Fixed window, **5 requests per minute**
 - Action: 429 (Rate Limit)
 
-Save the rule, select **Review Changes**, and publish it. The route fails closed with a 503 response if Vercel cannot perform this check, so an absent or unavailable rule cannot result in an unprotected Anthropic request. The endpoint also accepts only a small, validated request body and limits conversation history to control prompt cost.
+Then create a second rule the same way, an hourly cap so one visitor can't keep spending all day:
+
+- Condition: `@vercel/firewall`
+- Rate limit ID: `analyst-hourly`
+- Counting key: IP
+- Strategy: Fixed window, **20 requests per hour**
+- Action: 429 (Rate Limit)
+
+Save both rules, select **Review Changes**, and publish them. The route fails closed with a 503 response if Vercel cannot perform either check or either rule is missing, so an absent or unavailable rule cannot result in an unprotected Anthropic request. Create the `analyst-hourly` rule before deploying code that checks it, or the Analyst will be unavailable until it exists. The endpoint also accepts only a small, validated request body and limits conversation history to control prompt cost.
 
 ## Web tests
 
