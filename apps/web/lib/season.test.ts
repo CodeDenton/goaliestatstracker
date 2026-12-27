@@ -19,4 +19,12 @@ describe("fetchSeasonLabel", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json({ season: "20272028" })))
     await expect(fetchSeasonLabel()).resolves.toBe("2027–28")
   })
+
+  it("gives no label, rather than an error, when the API can't say", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("Not found", { status: 404 })))
+    await expect(fetchSeasonLabel()).resolves.toBeNull()
+
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed") }))
+    await expect(fetchSeasonLabel()).resolves.toBeNull()
+  })
 })

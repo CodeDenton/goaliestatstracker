@@ -122,7 +122,7 @@ export default async function GoaliePage({ params }: Props) {
                 </p>
                 <h1 className="mt-1 text-4xl font-bold tracking-tight md:text-5xl">{fullName(goalie)}</h1>
                 <p className="mt-2 text-sm text-white/80 tabular-nums">
-                  {season} · {player.gamesPlayed ?? gameLog.length} GP ·{" "}
+                  {season && <>{season} · </>}{player.gamesPlayed ?? gameLog.length} GP ·{" "}
                   <span className="font-semibold text-white">{player.wins ?? 0}–{player.losses ?? 0}–{player.overtimeLosses ?? 0}</span>
                   {shutouts != null && <> · {shutouts} SO</>}
                 </p>

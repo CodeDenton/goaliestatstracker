@@ -32,7 +32,7 @@ const GROUPS = Array.from(new Set(METRICS.map((m) => m.group)))
 
 const teamName = (abbrev: string) => NHL_TEAMS.find((t) => t.abbreviation === abbrev)?.name ?? abbrev
 
-const GoalieGrid = ({ goalies, season }: { goalies: GoalieStats[]; season: string }) => {
+const GoalieGrid = ({ goalies, season }: { goalies: GoalieStats[]; season: string | null }) => {
   const [search, setSearch] = useState("")
   const [team, setTeam] = useState(DEFAULTS.team)
   const [sortId, setSortId] = useState(DEFAULTS.sort)
@@ -76,7 +76,7 @@ const GoalieGrid = ({ goalies, season }: { goalies: GoalieStats[]; season: strin
 
   return (
     <>
-      <h1 className="sr-only">NHL goalies, {season} regular season</h1>
+      <h1 className="sr-only">NHL goalies{season && `, ${season} regular season`}</h1>
 
       {/* Controls */}
       <div className="max-w-7xl mx-auto px-6 pt-8">
@@ -186,7 +186,7 @@ const GoalieGrid = ({ goalies, season }: { goalies: GoalieStats[]; season: strin
             <span className="font-semibold text-cocoa">{shown.length}</span> goalie{shown.length !== 1 ? "s" : ""}
             {team ? ` · ${teamName(team)}` : ""}
             {shown.length > 0 && <> · avg save % <span className="font-semibold text-ink tabular-nums">{avgSv.toFixed(3).substring(1)}</span></>}
-            {` · ${season} regular season`}
+            {season && ` · ${season} regular season`}
             {applyMinimum && hidden > 0 && (
               <>
                 {` · ${hidden} under ${minimum} ${minimumUnit} hidden · `}
