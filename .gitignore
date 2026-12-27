@@ -44,3 +44,7 @@ next-env.d.ts
 shots.csv
 __pycache__/
 model/.venv/
+
+# python
+__pycache__/
+*.pyc
