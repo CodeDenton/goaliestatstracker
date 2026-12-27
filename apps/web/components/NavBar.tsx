@@ -16,11 +16,11 @@ const Navbar = () => {
     <nav className="sticky top-0 z-50 border-b border-line bg-paper">
         <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Link href="/" className="text-xl font-semibold tracking-tight text-ink hover:text-cocoa transition-colors">
+            <Link href="/" className="text-xl font-bold tracking-tight text-cocoa transition-colors duration-200 hover:text-[#8f6646]">
               CreaseVision
             </Link>
             <span className="font-serif italic text-base text-muted pt-1 font-normal tracking-wide">
-              by denton
+              by Denton
             </span>
           </div>
           <div className="flex items-center gap-8 text-sm">

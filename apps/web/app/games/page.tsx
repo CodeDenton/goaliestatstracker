@@ -24,30 +24,45 @@ export default async function GamesPage({ searchParams }: Props) {
   const hasOlder = (page + 1) * PAGE_SIZE < data.total
 
   return (
-    <main className="mx-auto flex max-w-6xl flex-col gap-9 px-6 pt-10 pb-20 font-sans">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">Games</h1>
-          <p className="text-muted">Every game this season. Open one to see where each goalie faced every shot.</p>
-        </div>
+    <main className="mx-auto flex max-w-6xl flex-col gap-7 px-6 pt-8 pb-20 font-sans">
+      <h1 className="sr-only">NHL games, 2026–27 regular season</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted">
+          <span className="font-semibold text-cocoa">{data.total.toLocaleString()}</span> game{data.total !== 1 ? "s" : ""}
+          {team ? ` · ${NHL_TEAMS.find((t) => t.abbreviation === team)?.name}` : ""}
+          {" · 2026–27 regular season"}
+        </p>
         <TeamFilter team={team} />
       </div>
 
       {data.rows.length === 0 && <p className="text-muted">No games yet{team ? " for this team" : ""}.</p>}
 
-      {days.map(([day, games]) => (
+      {team ? (
+        // One team plays at most once a day, so day headings would each hold a single card.
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3.5">
+          {data.rows.map((game, i) => (
+            <div key={game.gameId} className="animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
+              <GameCard game={game} showDate />
+            </div>
+          ))}
+        </div>
+      ) : days.map(([day, games]) => (
         <section key={day} className="flex flex-col gap-3.5">
-          <h2 className="text-[15px] font-semibold uppercase tracking-[0.08em] text-muted">{formatDay(day)}</h2>
+          <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{formatDay(day)}</h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3.5">
-            {games?.map((game) => <GameCard key={game.gameId} game={game} />)}
+            {games?.map((game, i) => (
+              <div key={game.gameId} className="animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
+                <GameCard game={game} />
+              </div>
+            ))}
           </div>
         </section>
       ))}
 
       {(page > 0 || hasOlder) && (
         <nav aria-label="More games" className="flex justify-between text-sm font-semibold">
-          {page > 0 ? <Link href={pageLink(page - 1)} className="py-2 text-cocoa">← Newer games</Link> : <span />}
-          {hasOlder && <Link href={pageLink(page + 1)} className="py-2 text-cocoa">Older games →</Link>}
+          {page > 0 ? <Link href={pageLink(page - 1)} className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-card px-4 py-2 text-cocoa shadow-sm transition-all hover:border-cocoa hover:shadow"><span className="arrow-back">←</span> Newer games</Link> : <span />}
+          {hasOlder && <Link href={pageLink(page + 1)} className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-card px-4 py-2 text-cocoa shadow-sm transition-all hover:border-cocoa hover:shadow">Older games <span className="arrow">→</span></Link>}
         </nav>
       )}
     </main>

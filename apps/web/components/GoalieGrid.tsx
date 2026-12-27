@@ -1,174 +1,197 @@
 "use client"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import Goalie from "./Goalie"
-import { MIN_SHOTS, shotsFaced, type GoalieStats } from "@/lib/goalies"
+import Select, { control, fieldLabel as label, panel } from "@/components/ui/Select"
+import { MIN_SHOTS, type GoalieStats } from "@/lib/goalies"
+import { NHL_TEAMS } from "@/lib/games"
+import {
+  METRICS, MINIMUM_PRESETS, meetsMinimum, metricById, sortGoalies,
+  type MinimumBasis,
+} from "@/lib/goalieMetrics"
 
-const GoalieGrid = ({ goalies, avgSavePctg, totalGoalies }: any) => {
-  const [selectedTeam, setSelectedTeam] = useState("ALL")
+const DEFAULTS = { sort: "savePctg", team: "", min: "shots" as MinimumBasis, minValue: MIN_SHOTS, reversed: false }
+
+const GROUPS = Array.from(new Set(METRICS.map((m) => m.group)))
+
+const teamName = (abbrev: string) => NHL_TEAMS.find((t) => t.abbreviation === abbrev)?.name ?? abbrev
+
+const GoalieGrid = ({ goalies }: { goalies: GoalieStats[] }) => {
   const [search, setSearch] = useState("")
-  const [qualifiedOnly, setQualifiedOnly] = useState(true)
-  type SortOption = 'savePctg' | 'gsax' | 'gaa' | 'gamesPlayed' | 'wins'
+  const [team, setTeam] = useState(DEFAULTS.team)
+  const [sortId, setSortId] = useState(DEFAULTS.sort)
+  const [reversed, setReversed] = useState(DEFAULTS.reversed)
+  const [basis, setBasis] = useState<MinimumBasis>(DEFAULTS.min)
+  const [minimum, setMinimum] = useState(DEFAULTS.minValue)
 
-  const [sortBy, setSortBy] = useState<SortOption>('savePctg')
+  const metric = metricById(sortId)
 
-  const sortedSavePctg = [...(goalies ?? [])].sort((a: any, b: any) => (b.player.savePctg ?? 0) - (a.player.savePctg ?? 0))
-  const sortedGAA = [...(goalies ?? [])].sort((a: any, b: any) => (a.player.goalsAgainstAvg ?? 0) - (b.player.goalsAgainstAvg ?? 0))
-  const sortedGP = [...(goalies ?? [])].sort((a: any, b: any) => (b.player.gamesPlayed ?? 0) - (a.player.gamesPlayed ?? 0))
-  const sortedWins = [...(goalies ?? [])].sort((a: any, b: any) => (b.player.wins ?? 0) - (a.player.wins ?? 0))
-  // Goalies without GSAx yet (no scored shots) sort last.
-  const sortedGsax = [...(goalies ?? [])].sort((a: GoalieStats, b: GoalieStats) => (b.gsax?.gsax ?? -Infinity) - (a.gsax?.gsax ?? -Infinity))
-  const sortedGoalies = sortBy === 'savePctg' ? sortedSavePctg : sortBy === 'gsax' ? sortedGsax : sortBy === 'gaa' ? sortedGAA : sortBy == "wins" ? sortedWins : sortedGP;
+  const teams = useMemo(
+    () => Array.from(new Set(goalies.map((g) => g.player.team?.abbrev).filter((t): t is string => !!t)))
+      .sort((a, b) => teamName(a).localeCompare(teamName(b))),
+    [goalies],
+  )
 
-  const teams = ["ALL", ...Array.from(
-    new Set((goalies ?? []).map((g: any) => g.player?.team?.abbrev).filter(Boolean))
-  ).sort()] as string[]
+  const matching = goalies
+    .filter((g) => !team || g.player.team?.abbrev === team)
+    .filter((g) => `${g.player.firstName.default} ${g.player.lastName.default}`.toLowerCase().includes(search.trim().toLowerCase()))
+  // A name search always finds the goalie, however little they've played.
+  const applyMinimum = search.trim() === ""
+  const qualified = matching.filter((g) => !applyMinimum || meetsMinimum(g, basis, minimum))
+  const shown = sortGoalies(qualified, metric, reversed)
+  const hidden = matching.length - qualified.length
 
-  const matching = sortedGoalies
-    .filter((g: any) => selectedTeam === "ALL" || g.player?.team?.abbrev === selectedTeam)
-    .filter((g: any) => {
-      const name = `${g.player?.firstName?.default} ${g.player?.lastName?.default}`.toLowerCase()
-      return name.includes(search.toLowerCase())
-    })
-  // A name search always finds the goalie, however few shots they've faced.
-  const applyMinimum = qualifiedOnly && search.trim() === ""
-  const filtered = matching.filter((g: GoalieStats) => !applyMinimum || shotsFaced(g) >= MIN_SHOTS)
-  const hidden = matching.length - filtered.length
+  const savePctgs = shown.map((g) => METRICS[0].value(g)).filter((v): v is number => v != null)
+  const avgSv = savePctgs.reduce((sum, v) => sum + v, 0) / (savePctgs.length || 1)
 
-  const filteredAvg = filtered.reduce((sum: number, g: any) => sum + (g.player?.savePctg ?? 0), 0) / (filtered.length || 1)
-  const filteredTotal = filtered.length
+  const isDefault = sortId === DEFAULTS.sort && !reversed && !team && basis === DEFAULTS.min && minimum === DEFAULTS.minValue && !search
+  const reset = () => {
+    setSearch(""); setTeam(DEFAULTS.team); setSortId(DEFAULTS.sort); setReversed(false)
+    setBasis(DEFAULTS.min); setMinimum(DEFAULTS.minValue)
+  }
+
+  const minimumUnit = basis === "games" ? "games played" : "shots faced"
 
   return (
     <>
-      {/* Stats strip */}
-      <div className="flex items-center gap-6 px-6 py-3 border-b border-line max-w-7xl mx-auto w-full">
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs text-muted">Avg SV%</span>
-          <span className="text-xs font-semibold text-cocoa">{filteredAvg.toFixed(3)}</span>
-        </div>
-        <div className="w-px h-3 bg-line-strong" />
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs text-muted">Goalies</span>
-          <span className="text-xs font-semibold text-ink">{filteredTotal}</span>
-        </div>
-        <div className="w-px h-3 bg-line-strong" />
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs text-muted">Season</span>
-          <span className="text-xs font-semibold text-ink">2026–27 Regular Season</span>
-        </div>
-      </div>
+      <h1 className="sr-only">NHL goalies, 2026–27 regular season</h1>
 
-      {/* Search and Sort */}
-      <div className="max-w-7xl mx-auto px-6 pt-6 pb-2 flex items-center gap-3">
-        <input
-          type="text"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search goalie..."
-          className="w-64 bg-card border border-line-strong rounded-lg px-4 py-2 text-sm text-ink placeholder-faint focus:outline-none focus:border-cocoa transition-colors"
-        />
-        <div className="flex gap-2">
-          <button
-            onClick={() => setSortBy('savePctg')}
-            className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
-              sortBy === 'savePctg'
-                ? 'bg-cocoa border border-cocoa text-white'
-                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
-            }`}
-          >
-            SV%
-          </button>
-          <button
-            onClick={() => setSortBy('gsax')}
-            className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
-              sortBy === 'gsax'
-                ? 'bg-cocoa border border-cocoa text-white'
-                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
-            }`}
-          >
-            GSAx
-          </button>
-          <button
-            onClick={() => setSortBy('gaa')}
-            className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
-              sortBy === 'gaa'
-                ? 'bg-cocoa border border-cocoa text-white'
-                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
-            }`}
-          >
-            GAA
-          </button>
-           <button
-            onClick={() => setSortBy('gamesPlayed')}
-            className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
-              sortBy === 'gamesPlayed'
-                ? 'bg-cocoa border border-cocoa text-white'
-                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
-            }`}
-          >
-            GP
-          </button>
-          <button
-            onClick={() => setSortBy('wins')}
-            className={`px-4 py-2 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
-              sortBy === 'wins'
-                ? 'bg-cocoa border border-cocoa text-white'
-                : 'bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink'
-            }`}
-          >
-            WINS
-          </button>
-        </div>
-        <label className="ml-auto flex items-center gap-2 text-xs text-ink-soft cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={qualifiedOnly}
-            onChange={(e) => setQualifiedOnly(e.target.checked)}
-            className="accent-cocoa"
-          />
-          {MIN_SHOTS}+ shots faced
-        </label>
-      </div>
+      {/* Controls */}
+      <div className="max-w-7xl mx-auto px-6 pt-8">
+        <div className={panel}>
+          <div className="grid grid-cols-1 gap-x-5 gap-y-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1.6fr)_minmax(0,1.3fr)]">
+            <div>
+              <label htmlFor="goalie-search" className={label}>Search</label>
+              <div className="relative">
+                <svg aria-hidden viewBox="0 0 16 16" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-faint">
+                  <circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+                  <path d="M10.5 10.5L14 14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+                </svg>
+                <input
+                  id="goalie-search"
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Goalie name"
+                  className={`${control} pl-10 pr-3.5 placeholder-faint`}
+                />
+              </div>
+            </div>
 
-      {/* Team filter */}
-      <div className="max-w-7xl mx-auto px-6 pt-6 pb-4">
-        <div className="flex flex-wrap gap-2">
-          {teams.map((team) => (
-            <button
-              key={team}
-              onClick={() => setSelectedTeam(team)}
-              className={`px-3 py-1 rounded-lg text-[11px] font-semibold tracking-wide transition-all ${
-                selectedTeam === team
-                  ? "bg-cocoa border border-cocoa text-white"
-                  : "bg-card border border-line text-ink-soft hover:border-cocoa hover:text-ink"
-              }`}
-            >
-              {team}
+            <div>
+              <label htmlFor="goalie-team" className={label}>Team</label>
+              <Select id="goalie-team" value={team} onChange={setTeam}>
+                <option value="">All teams</option>
+                {teams.map((t) => <option key={t} value={t}>{teamName(t)}</option>)}
+              </Select>
+            </div>
+
+            <div>
+              <label htmlFor="goalie-sort" className={label}>Sort by</label>
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <Select id="goalie-sort" value={sortId} onChange={(id) => { setSortId(id); setReversed(false) }}>
+                    {GROUPS.map((group) => (
+                      <optgroup key={group} label={group}>
+                        {METRICS.filter((m) => m.group === group).map((m) => (
+                          <option key={m.id} value={m.id}>{m.label}</option>
+                        ))}
+                      </optgroup>
+                    ))}
+                  </Select>
+                </div>
+                <div role="group" aria-label="Order" className="flex h-11 shrink-0 rounded-lg border border-line-strong bg-paper p-1">
+                  {[false, true].map((worstFirst) => (
+                    <button
+                      key={String(worstFirst)}
+                      type="button"
+                      aria-pressed={reversed === worstFirst}
+                      onClick={() => setReversed(worstFirst)}
+                      className={`rounded-md px-3 text-xs font-semibold transition-colors ${
+                        reversed === worstFirst ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink"
+                      }`}
+                    >
+                      {worstFirst ? "Worst" : "Best"}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="goalie-min" className={label}>Minimum</label>
+              <div className="flex gap-2">
+                <div className="min-w-0 flex-1">
+                  <Select
+                    id="goalie-min"
+                    value={basis}
+                    onChange={(value) => {
+                      const next = value as MinimumBasis
+                      if (next !== "none" && next !== basis) setMinimum(next === "shots" ? MIN_SHOTS : 10)
+                      setBasis(next)
+                    }}
+                  >
+                    <option value="shots">Shots faced</option>
+                    <option value="games">Games played</option>
+                    <option value="none">No minimum</option>
+                  </Select>
+                </div>
+                {basis !== "none" && (
+                  <div className="w-24 shrink-0">
+                    <input
+                      type="number"
+                      min={0}
+                      step={basis === "shots" ? 50 : 1}
+                      value={minimum}
+                      onChange={(e) => setMinimum(Math.max(0, Number(e.target.value) || 0))}
+                      list={`presets-${basis}`}
+                      aria-label={`Minimum ${minimumUnit}`}
+                      className={`${control} px-3.5 tabular-nums`}
+                    />
+                    <datalist id={`presets-${basis}`}>
+                      {MINIMUM_PRESETS[basis].map((v) => <option key={v} value={v} />)}
+                    </datalist>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Summary */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-4 pb-5 text-xs text-muted">
+          <p>
+            <span className="font-semibold text-cocoa">{shown.length}</span> goalie{shown.length !== 1 ? "s" : ""}
+            {team ? ` · ${teamName(team)}` : ""}
+            {shown.length > 0 && <> · avg save % <span className="font-semibold text-ink tabular-nums">{avgSv.toFixed(3).substring(1)}</span></>}
+            {" · 2026–27 regular season"}
+            {applyMinimum && hidden > 0 && (
+              <>
+                {` · ${hidden} under ${minimum} ${minimumUnit} hidden · `}
+                <button onClick={() => setBasis("none")} className="ml-1 rounded-full bg-sand/60 px-2.5 py-1 font-semibold text-cocoa transition-colors hover:bg-sand">Show all</button>
+              </>
+            )}
+          </p>
+          {!isDefault && (
+            <button type="button" onClick={reset} className="rounded-full bg-sand/60 px-2.5 py-1 font-semibold text-cocoa transition-colors hover:bg-sand">
+              Reset filters
             </button>
-          ))}
+          )}
         </div>
       </div>
 
       {/* Goalie grid */}
       <section className="max-w-7xl mx-auto px-6 pb-16">
-        <div className="flex items-center justify-between mb-5">
-          <p className="text-xs text-muted">
-            {filtered.length} goalie{filtered.length !== 1 ? "s" : ""}
-            {selectedTeam !== "ALL" ? ` · ${selectedTeam}` : ""}
-            {hidden > 0 && (
-              <>
-                {` · ${hidden} under ${MIN_SHOTS} shots hidden · `}
-                <button onClick={() => setQualifiedOnly(false)} className="font-semibold text-cocoa hover:underline">
-                  Show all
-                </button>
-              </>
-            )}
-          </p>
-        </div>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-5">
-          {filtered.map((g: any, index: number) => (
-            <Goalie key={g.player.id} data={g} rank={index + 1} sortBy={sortBy} />
-          ))}
-        </div>
+        {shown.length === 0 ? (
+          <p className="py-16 text-center text-sm text-muted">No goalies match these filters.</p>
+        ) : (
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-5">
+            {shown.map((g, index) => (
+              <div key={g.player.id} className="animate-rise" style={{ animationDelay: `${Math.min(index, 12) * 30}ms` }}>
+                <Goalie data={g} rank={index + 1} metric={metric} />
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </>
   )

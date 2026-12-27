@@ -106,6 +106,11 @@ export const periodLabel = (period: number | null) =>
 export const formatPct = (value: number | null) =>
   value == null ? "—" : value >= 1 ? "1.000" : value.toFixed(3).replace(/^0/, "")
 
+export const formatCardDay = (isoDate: string) =>
+  new Date(`${isoDate}T12:00:00Z`).toLocaleDateString("en-US", {
+    weekday: "short", month: "short", day: "numeric", timeZone: "UTC",
+  })
+
 export const formatDay = (isoDate: string) =>
   new Date(`${isoDate}T12:00:00Z`).toLocaleDateString("en-US", {
     weekday: "long", month: "long", day: "numeric", timeZone: "UTC",

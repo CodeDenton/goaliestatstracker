@@ -1,36 +1,13 @@
 import GoalieGrid from "@/components/GoalieGrid"
+import { fetchGoalies } from "@/lib/goalies"
 
 const Home = async () => {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/goalies`, {
-    next: { revalidate: 3600 }, // hourly: GSAx changes with every nightly refresh
-  })
-
-  if (!res.ok) throw new Error(`API failed with ${res.status}`)
-
-  const data = await res.json()
-
-  // const totalGoalies = data.length
-  // const avgSavePctg = data.reduce((sum: number, g: any) => sum + (g.player.savePctg ?? 0), 0) / totalGoalies
-  
+  const goalies = await fetchGoalies()
 
   return (
     <main className="min-h-screen bg-paper text-ink font-sans">
+      <GoalieGrid goalies={goalies} />
 
-      {/* Hero */}
-      <header className="max-w-7xl mx-auto px-6 pt-10 pb-6">
-        <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-ink">
-          NHL Goalie Analytics
-        </h1>
-        <p className="text-sm text-muted mt-1.5 max-w-xl">
-          Zone save maps, shot heatmaps, and performance metrics for every goalie this season.
-        </p>
-
-     
-    </header>
-
-    <GoalieGrid goalies={data} />
-
-      {/* Footer */}
       <footer className="border-t border-line py-5">
         <div className="max-w-7xl mx-auto px-6 text-center text-xs text-muted">
           © 2026 CreaseVision · Data via NHL Public API

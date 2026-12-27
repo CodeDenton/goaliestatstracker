@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import Link from "next/link"
+import Breadcrumbs from "@/components/Breadcrumbs"
 import { notFound } from "next/navigation"
 import ExpectedGoals from "@/components/games/ExpectedGoals"
 import GoalieRow from "@/components/games/GoalieRow"
@@ -30,9 +30,9 @@ export default async function GamePage({ params }: Props) {
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-7 px-6 pt-7 pb-20 font-sans">
-      <Link href="/games" className="self-start py-2.5 text-sm font-semibold text-cocoa">← All games</Link>
+      <Breadcrumbs trail={[{ href: "/games", label: "Games" }, { label: `${away.abbreviation} at ${home.abbreviation} · ${formatDay(game.gameDate)}` }]} />
 
-      <section aria-label="Final score" className="flex flex-col items-center gap-2.5">
+      <section aria-label="Final score" className="animate-rise flex flex-col items-center gap-2.5">
         <div className="flex flex-wrap items-center justify-center gap-7">
           <TeamHeading team={away} won={awayWon} reverse />
           <div className="flex items-center gap-4 font-mono text-5xl font-semibold tracking-tight">

@@ -25,7 +25,7 @@ export type GoalieStats = {
     lastName: { default: string }
     headshot: string | null
     sweaterNumber: number | null
-    team: { abbrev: string | null; commonName: { default: string | null } }
+    team: { abbrev: string | null; commonName: { default: string | null }; teamLogo?: { light: string | null; dark: string | null } }
     gamesPlayed: number | null
     wins: number | null
     losses: number | null
