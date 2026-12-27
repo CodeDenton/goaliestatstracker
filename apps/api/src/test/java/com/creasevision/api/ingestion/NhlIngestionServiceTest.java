@@ -117,6 +117,20 @@ class NhlIngestionServiceTest {
         assertThat(first.get(5, TimeUnit.SECONDS).status()).isEqualTo(NhlIngestionService.Status.SUCCESS);
     }
 
+    @Test
+    void aRefreshThatFailsDuringSetupDoesNotBlockTheNextOne() {
+        when(seasons.existsById("20262027"))
+                .thenThrow(new IllegalStateException("database unavailable"))
+                .thenReturn(true);
+        when(nhlGoalieClient.fetchGoalies("20262027", "2")).thenReturn(List.of(goalie(1L)));
+        stubSuccessfulDetailImports();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(service::refreshCurrentSeason)
+                .hasMessage("database unavailable");
+
+        assertThat(service.refreshCurrentSeason().status()).isEqualTo(NhlIngestionService.Status.SUCCESS);
+    }
+
     private Goalie goalie(long id) {
         Goalie goalie = new Goalie();
         goalie.setId(id);

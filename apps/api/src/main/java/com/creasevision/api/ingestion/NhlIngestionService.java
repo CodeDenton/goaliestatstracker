@@ -64,7 +64,16 @@ public class NhlIngestionService {
         if (!refreshRunning.compareAndSet(false, true)) {
             return ImportResult.inProgress(properties.getSeason());
         }
+        // Everything after taking the flag, setup included, sits inside this try: a setup failure (a bad season
+        // setting, the database down) used to skip the finally and leave every later refresh "already running".
+        try {
+            return refresh();
+        } finally {
+            refreshRunning.set(false);
+        }
+    }
 
+    private ImportResult refresh() {
         ensureCurrentSeason();
         ImportRun run = new ImportRun();
         run.setImportType("CURRENT_SEASON_REFRESH");
@@ -105,8 +114,6 @@ public class NhlIngestionService {
         } catch (RuntimeException exception) {
             log.error("NHL import failed for season {}.", properties.getSeason(), exception);
             return complete(run, ImportResult.failure(properties.getSeason(), exception.getMessage()));
-        } finally {
-            refreshRunning.set(false);
         }
     }
 
