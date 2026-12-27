@@ -14,7 +14,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^0.91.1",
     "@vercel/firewall": "1.2.5",
-    "next": "16.4.2",
+    "next": "16.5.3",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
@@ -28,7 +28,7 @@
     "@types/react-dom": "^19",
     "concurrently": "^9.2.1",
     "eslint": "^9",
-    "eslint-config-next": "16.1.1",
+    "eslint-config-next": "16.5.3",
     "jsdom": "^31.0.1",
     "tailwindcss": "^4",
     "typescript": "^5",
