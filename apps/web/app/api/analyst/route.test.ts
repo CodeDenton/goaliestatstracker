@@ -45,15 +45,15 @@ describe("Analyst route", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([goalie])))
   })
 
-  it("checks the per-minute limit, then the hourly one", async () => {
+  it("checks the per-minute limit, then the 10-minute one", async () => {
     const res = await ask()
 
     expect(res.status).toBe(200)
     expect(await res.text()).toBe("Ullmark.")
-    expect(checkRateLimit.mock.calls.map(([id]) => id)).toEqual(["analyst-chat", "analyst-hourly"])
+    expect(checkRateLimit.mock.calls.map(([id]) => id)).toEqual(["analyst-chat", "analyst-10min"])
   })
 
-  it("doesn't count a request the minute limit turned away against the hour", async () => {
+  it("doesn't count a request the minute limit turned away against the 10-minute cap", async () => {
     checkRateLimit.mockImplementation(async (id: string) => ({ rateLimited: id === "analyst-chat" }))
 
     const res = await ask()
@@ -64,19 +64,19 @@ describe("Analyst route", () => {
     expect(checkRateLimit.mock.calls.map(([id]) => id)).toEqual(["analyst-chat"])
   })
 
-  it("tells a visitor at the hourly cap to come back later, not in a minute, without calling Claude", async () => {
-    checkRateLimit.mockImplementation(async (id: string) => ({ rateLimited: id === "analyst-hourly" }))
+  it("tells a visitor at the 10-minute cap to take a break, not wait a minute, without calling Claude", async () => {
+    checkRateLimit.mockImplementation(async (id: string) => ({ rateLimited: id === "analyst-10min" }))
 
     const res = await ask()
 
     expect(res.status).toBe(429)
-    expect(await res.text()).toMatch(/this hour's limit/)
+    expect(await res.text()).toMatch(/take a break/)
     expect(stream).not.toHaveBeenCalled()
   })
 
   it("refuses while either rule is missing, so a forgotten rule can't leave it unprotected", async () => {
     checkRateLimit.mockImplementation(async (id: string) =>
-      id === "analyst-hourly" ? { rateLimited: false, error: "not-found" } : { rateLimited: false })
+      id === "analyst-10min" ? { rateLimited: false, error: "not-found" } : { rateLimited: false })
 
     expect((await ask()).status).toBe(503)
     expect(stream).not.toHaveBeenCalled()

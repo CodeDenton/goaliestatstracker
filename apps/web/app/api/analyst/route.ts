@@ -2,13 +2,13 @@ import { NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { checkRateLimit } from "@vercel/firewall";
 
-// Two Vercel Firewall rules (see README): a per-minute limit against bursts, and an hourly cap so one
-// visitor can't keep spending all day. Both must exist; a missing one makes the Analyst refuse.
+// Two Vercel Firewall rules (see README): a per-minute limit against bursts, and a 10-minute cap so one
+// visitor can't keep spending all day (10 minutes is the longest window the Vercel plan allows). Both must exist; a missing one makes the Analyst refuse.
 // Checked in order, and each check counts a hit, so a request the minute limit turns away never
-// reaches the hourly one and doesn't use up the visitor's hour.
+// reaches the 10-minute one and doesn't use up that allowance.
 const RATE_LIMITS = [
   { id: "analyst-chat", message: "Too many questions at once. Please wait a minute and try again.", retryAfter: "60" },
-  { id: "analyst-hourly", message: "You've reached this hour's limit of questions. Please come back a little later." },
+  { id: "analyst-10min", message: "You've asked a lot of questions in a short time. Please take a break and try again in a few minutes." },
 ] as const;
 const UNAVAILABLE = "The Analyst is temporarily unavailable. Please try again later.";
 const MAX_REQUEST_BYTES = 16 * 1024;
