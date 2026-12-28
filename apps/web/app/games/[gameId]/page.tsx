@@ -6,6 +6,7 @@ import GoalieRow from "@/components/games/GoalieRow"
 import ShotMap from "@/components/games/ShotMap"
 import TeamLogo from "@/components/games/TeamLogo"
 import { fetchGame, finalLabel, formatDay, type TeamSide } from "@/lib/games"
+import { preview } from "@/lib/site"
 
 type Props = { params: Promise<{ gameId: string }> }
 
@@ -16,9 +17,12 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const detail = await fetchGame((await params).gameId)
-  if (!detail) return { title: "Game not found · CreaseVision" }
+  if (!detail) return preview("Game not found · CreaseVision")
   const { away, home } = detail.game
-  return { title: `${away.abbreviation} ${away.score}–${home.score} ${home.abbreviation} · CreaseVision` }
+  return preview(
+    `${away.abbreviation} ${away.score}–${home.score} ${home.abbreviation} · CreaseVision`,
+    `Both goalies' shot maps and expected goals from ${away.abbreviation} at ${home.abbreviation}.`,
+  )
 }
 
 export default async function GamePage({ params }: Props) {
