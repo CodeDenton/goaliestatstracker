@@ -2,14 +2,10 @@ import { NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { checkRateLimit } from "@vercel/firewall";
 
-// Two Vercel Firewall rules (see README): a per-minute limit against bursts, and a 10-minute cap so one
-// visitor can't keep spending all day (10 minutes is the longest window the Vercel plan allows). Both must exist; a missing one makes the Analyst refuse.
-// Checked in order, and each check counts a hit, so a request the minute limit turns away never
-// reaches the 10-minute one and doesn't use up that allowance.
-const RATE_LIMITS = [
-  { id: "analyst-chat", message: "Too many questions at once. Please wait a minute and try again.", retryAfter: "60" },
-  { id: "analyst-10min", message: "You've asked a lot of questions in a short time. Please take a break and try again in a few minutes." },
-] as const;
+// The Vercel Firewall rule (see README): 6 questions per IP per 10 minutes. The Hobby plan allows one
+// rule with a window of at most 600 seconds. A missing rule makes the Analyst refuse.
+const RATE_LIMIT_ID = "analyst-chat";
+const RATE_LIMITED = "You've asked a lot of questions in a short time. Please take a break and try again in a few minutes.";
 const UNAVAILABLE = "The Analyst is temporarily unavailable. Please try again later.";
 const MAX_REQUEST_BYTES = 16 * 1024;
 const MAX_QUESTION_LENGTH = 1_000;
@@ -60,26 +56,22 @@ const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-/** The first limit that turns this request away, or null when every limit lets it through. */
+/** The response that turns this request away, or null when the rate limit lets it through. */
 async function rateLimitResponse(req: NextRequest): Promise<Response | null> {
-  for (const limit of RATE_LIMITS) {
-    let result: Awaited<ReturnType<typeof checkRateLimit>>;
-    try {
-      result = await checkRateLimit(limit.id, { request: req });
-    } catch (error) {
-      // Fail closed: the expensive upstream request must not run if its protection is unavailable.
-      console.error(`Analyst rate-limit check ${limit.id} failed`, error);
-      return new Response(UNAVAILABLE, { status: 503 });
-    }
-    if (result.error === "not-found") {
-      console.error(`Analyst rate-limit rule ${limit.id} is not configured`);
-      return new Response(UNAVAILABLE, { status: 503 });
-    }
-    if (result.rateLimited) {
-      const headers: Record<string, string> = { "Cache-Control": "no-store" };
-      if ("retryAfter" in limit) headers["Retry-After"] = limit.retryAfter;
-      return new Response(limit.message, { status: 429, headers });
-    }
+  let result: Awaited<ReturnType<typeof checkRateLimit>>;
+  try {
+    result = await checkRateLimit(RATE_LIMIT_ID, { request: req });
+  } catch (error) {
+    // Fail closed: the expensive upstream request must not run if its protection is unavailable.
+    console.error("Analyst rate-limit check failed", error);
+    return new Response(UNAVAILABLE, { status: 503 });
+  }
+  if (result.error === "not-found") {
+    console.error(`Analyst rate-limit rule ${RATE_LIMIT_ID} is not configured`);
+    return new Response(UNAVAILABLE, { status: 503 });
+  }
+  if (result.rateLimited) {
+    return new Response(RATE_LIMITED, { status: 429, headers: { "Cache-Control": "no-store" } });
   }
   return null;
 }

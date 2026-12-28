@@ -45,27 +45,16 @@ describe("Analyst route", () => {
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([goalie])))
   })
 
-  it("checks the per-minute limit, then the 10-minute one", async () => {
+  it("checks the analyst-chat rule before answering", async () => {
     const res = await ask()
 
     expect(res.status).toBe(200)
     expect(await res.text()).toBe("Ullmark.")
-    expect(checkRateLimit.mock.calls.map(([id]) => id)).toEqual(["analyst-chat", "analyst-10min"])
-  })
-
-  it("doesn't count a request the minute limit turned away against the 10-minute cap", async () => {
-    checkRateLimit.mockImplementation(async (id: string) => ({ rateLimited: id === "analyst-chat" }))
-
-    const res = await ask()
-
-    expect(res.status).toBe(429)
-    expect(res.headers.get("Retry-After")).toBe("60")
-    expect(await res.text()).toMatch(/wait a minute/)
     expect(checkRateLimit.mock.calls.map(([id]) => id)).toEqual(["analyst-chat"])
   })
 
-  it("tells a visitor at the 10-minute cap to take a break, not wait a minute, without calling Claude", async () => {
-    checkRateLimit.mockImplementation(async (id: string) => ({ rateLimited: id === "analyst-10min" }))
+  it("tells a rate-limited visitor to take a break, without calling Claude", async () => {
+    checkRateLimit.mockResolvedValue({ rateLimited: true })
 
     const res = await ask()
 
@@ -74,9 +63,8 @@ describe("Analyst route", () => {
     expect(stream).not.toHaveBeenCalled()
   })
 
-  it("refuses while either rule is missing, so a forgotten rule can't leave it unprotected", async () => {
-    checkRateLimit.mockImplementation(async (id: string) =>
-      id === "analyst-10min" ? { rateLimited: false, error: "not-found" } : { rateLimited: false })
+  it("refuses while the rule is missing, so a forgotten rule can't leave it unprotected", async () => {
+    checkRateLimit.mockResolvedValue({ rateLimited: false, error: "not-found" })
 
     expect((await ask()).status).toBe(503)
     expect(stream).not.toHaveBeenCalled()
