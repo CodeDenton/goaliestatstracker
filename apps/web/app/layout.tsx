@@ -2,6 +2,7 @@ import NavBar from "@/components/NavBar";
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { preview, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -15,8 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CreaseVision",
-  description: "Visualizing NHL goalie performance through shot maps, danger zones, and advanced metrics.",
+  metadataBase: new URL(SITE_URL),
+  ...preview(SITE_NAME),
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({

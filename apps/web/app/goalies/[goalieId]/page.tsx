@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Breadcrumbs from "@/components/Breadcrumbs"
 import { fetchSeasonLabel } from "@/lib/season"
+import { preview } from "@/lib/site"
 import { notFound } from "next/navigation"
 import GsaxTrend from "@/components/GsaxTrend"
 import GoalieAvatar from "@/components/games/GoalieAvatar"
@@ -30,7 +31,12 @@ const fullName = (goalie: GoalieStats) => `${goalie.player.firstName.default} ${
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await findGoalie((await params).goalieId)
-  return { title: found ? `${fullName(found.goalie)} · CreaseVision` : "Goalie not found · CreaseVision" }
+  if (!found) return { title: "Goalie not found · CreaseVision" }
+  const { goalie } = found
+  return preview(
+    `${fullName(goalie)} · CreaseVision`,
+    `${fullName(goalie)} (${goalie.player.team.commonName.default}): save percentage, goals saved above expected and shot maps this season.`,
+  )
 }
 
 const DANGER: { code: LocationCode; label: string; blurb: string }[] = [
