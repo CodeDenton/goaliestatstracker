@@ -8,10 +8,11 @@ export const SITE_NAME = "CreaseVision"
 export const METADATA_BASE =
   process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : SITE_URL
 export const SITE_DESCRIPTION = "Visualizing NHL goalie performance through shot maps, danger zones, and advanced metrics."
+export const IMAGE_ALT = `${SITE_NAME}: a goalie in his crease, seen from above`
 
 // The card from app/opengraph-image.tsx. A page that sets its own openGraph loses the inherited
 // image, so every page names it.
-const IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: `${SITE_NAME}: ${SITE_DESCRIPTION}` }
+const IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: IMAGE_ALT }
 
 /** Link-preview tags for a page. Next replaces a parent's openGraph whole, so each page sends all of it. */
 export function preview(title: string, description = SITE_DESCRIPTION): Pick<Metadata, "title" | "description" | "openGraph"> {
