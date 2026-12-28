@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { checkRateLimit } from "@vercel/firewall";
+import { MAX_HISTORY_MESSAGE_LENGTH, MAX_HISTORY_MESSAGES, NOTICE_HEADER } from "@/lib/analyst";
 
 // The Vercel Firewall rule (see README): 6 questions per IP per 10 minutes. The Hobby plan allows one
 // rule with a window of at most 600 seconds. A missing rule makes the Analyst refuse.
@@ -9,8 +10,14 @@ const RATE_LIMITED = "You've asked a lot of questions in a short time. Please ta
 const UNAVAILABLE = "The Analyst is temporarily unavailable. Please try again later.";
 const MAX_REQUEST_BYTES = 16 * 1024;
 const MAX_QUESTION_LENGTH = 1_000;
-const MAX_HISTORY_MESSAGES = 8;
-const MAX_HISTORY_MESSAGE_LENGTH = 2_000;
+
+/** A message for the visitor. The header tells the page it's ours, safe to show, not a platform error page. */
+function notice(message: string, status: number): Response {
+  return new Response(message, {
+    status,
+    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", [NOTICE_HEADER]: "1" },
+  });
+}
 
 type ConversationMessage = {
   role: "user" | "assistant";
@@ -64,14 +71,14 @@ async function rateLimitResponse(req: NextRequest): Promise<Response | null> {
   } catch (error) {
     // Fail closed: the expensive upstream request must not run if its protection is unavailable.
     console.error("Analyst rate-limit check failed", error);
-    return new Response(UNAVAILABLE, { status: 503 });
+    return notice(UNAVAILABLE, 503);
   }
   if (result.error === "not-found") {
     console.error(`Analyst rate-limit rule ${RATE_LIMIT_ID} is not configured`);
-    return new Response(UNAVAILABLE, { status: 503 });
+    return notice(UNAVAILABLE, 503);
   }
   if (result.rateLimited) {
-    return new Response(RATE_LIMITED, { status: 429, headers: { "Cache-Control": "no-store" } });
+    return notice(RATE_LIMITED, 429);
   }
   return null;
 }
@@ -114,7 +121,7 @@ export async function POST(req: NextRequest) {
 
   const text = await readBody(req);
   if (text === null) {
-    return new Response("Request is too large.", { status: 413 });
+    return notice("Request is too large.", 413);
   }
 
   try {
@@ -122,10 +129,10 @@ export async function POST(req: NextRequest) {
     try {
       body = JSON.parse(text);
     } catch {
-      return new Response("Invalid request.", { status: 400 });
+      return notice("Invalid request.", 400);
     }
     if (!body || typeof body !== "object") {
-      return new Response("Invalid request.", { status: 400 });
+      return notice("Invalid request.", 400);
     }
 
     const { question, history } = body as { question?: unknown; history?: unknown };
@@ -144,14 +151,14 @@ export async function POST(req: NextRequest) {
           message.content.length <= MAX_HISTORY_MESSAGE_LENGTH,
       )
     ) {
-      return new Response("Invalid request.", { status: 400 });
+      return notice("Invalid request.", 400);
     }
 
     const goaliesRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/goalies`, {
       next: { revalidate: 86400 }, // the nightly refresh changes it once a day
     });
     if (!goaliesRes.ok) {
-      return new Response("Goalie data is temporarily unavailable.", { status: 503 });
+      return notice("Goalie data is temporarily unavailable.", 503);
     }
     const goalies = (await goaliesRes.json()) as GoaliePayload[];
 
@@ -201,7 +208,9 @@ export async function POST(req: NextRequest) {
       },
     ];
 
-    const stream = await client.messages.stream({
+    // Aborted when the visitor leaves mid-answer, so Claude stops writing (and billing) for nobody.
+    const abort = new AbortController();
+    const stream = client.messages.stream({
       model: "claude-haiku-4-5",
       max_tokens: 1024,
       system: `You are a passionate and conversational NHL goalie expert named Vision. 
@@ -210,28 +219,33 @@ export async function POST(req: NextRequest) {
   Use the goalie data provided to back up your points but keep it simple and clear. 
   Keep responses concise and short. Do not use any markdown formatting, bullet points, or asterisks in your responses. Plain text only. Round save percentage's to decimal with 3 decimals, 86.49% becomes 0.865`,
       messages: conversationHistory,
-    });
+    }, { signal: abort.signal });
 
     // Wait for the first piece of text before answering, so a failure at the start (overloaded,
     // out of credits) still gets a proper error response instead of a broken 200.
     const texts = answerText(stream)[Symbol.asyncIterator]();
     const first = await texts.next();
+    if (first.done) return notice("Vision didn't have an answer for that. Try asking another way.", 502);
 
     const encoder = new TextEncoder();
     const readable = new ReadableStream({
       async start(controller) {
         try {
-          if (!first.done) controller.enqueue(encoder.encode(first.value));
+          controller.enqueue(encoder.encode(first.value));
           for (let next = await texts.next(); !next.done; next = await texts.next()) {
             controller.enqueue(encoder.encode(next.value));
           }
           controller.close();
         } catch (error) {
+          if (abort.signal.aborted) return; // the visitor left; nobody to tell
           // The 200 is already sent, so the only signal left is to break the stream: the page
           // reads that as a failed answer instead of a short one.
           console.error("Analyst answer failed partway", error);
           controller.error(error);
         }
+      },
+      cancel() {
+        abort.abort();
       },
     });
 
@@ -244,6 +258,6 @@ export async function POST(req: NextRequest) {
     });
   } catch (error) {
     console.error("Analyst request failed", error);
-    return new Response("Something went wrong", { status: 500 });
+    return notice("Something went wrong. Please try again.", 500);
   }
 }

@@ -39,7 +39,7 @@ const goalie = {
 describe("Analyst route", () => {
   beforeEach(() => {
     checkRateLimit.mockReset().mockResolvedValue({ rateLimited: false })
-    stream.mockReset().mockResolvedValue((async function* () {
+    stream.mockReset().mockReturnValue((async function* () {
       yield { type: "content_block_delta", delta: { type: "text_delta", text: "Ullmark." } }
     })())
     vi.stubGlobal("fetch", vi.fn(async () => Response.json([goalie])))
@@ -60,6 +60,7 @@ describe("Analyst route", () => {
 
     expect(res.status).toBe(429)
     expect(await res.text()).toMatch(/take a break/)
+    expect(res.headers.get("X-Analyst-Notice")).toBe("1")
     expect(stream).not.toHaveBeenCalled()
   })
 
@@ -83,7 +84,7 @@ describe("Analyst route", () => {
 
   it("breaks the answer, rather than ending it quietly, when Claude fails partway", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {})
-    stream.mockResolvedValue((async function* () {
+    stream.mockReturnValue((async function* () {
       yield { type: "content_block_delta", delta: { type: "text_delta", text: "Ullm" } }
       throw new Error("overloaded")
     })())
@@ -98,14 +99,14 @@ describe("Analyst route", () => {
 
   it("answers with a proper error, not a broken reply, when Claude fails before saying anything", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {})
-    stream.mockResolvedValue((async function* () {
+    stream.mockReturnValue((async function* () {
       throw new Error("overloaded")
     })())
 
     const res = await ask()
 
     expect(res.status).toBe(500)
-    expect(await res.text()).toBe("Something went wrong")
+    expect(await res.text()).toBe("Something went wrong. Please try again.")
     error.mockRestore()
   })
 
@@ -115,5 +116,33 @@ describe("Analyst route", () => {
     const data: string = stream.mock.calls[0][0].messages[0].content
     expect(data).toContain('{"name":"Linus Ullmark","team":"Senators"')
     expect(data).not.toContain("\n  ")
+  })
+
+  it("answers with an error, not an empty reply, when Claude returns no text", async () => {
+    stream.mockReturnValue((async function* () {})())
+
+    const res = await ask()
+
+    expect(res.status).toBe(502)
+    expect(res.headers.get("X-Analyst-Notice")).toBe("1")
+  })
+
+  it("stops Claude when the visitor leaves mid-answer", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {})
+    stream.mockImplementation((_params: unknown, { signal }: { signal: AbortSignal }) => (async function* () {
+      yield { type: "content_block_delta", delta: { type: "text_delta", text: "Ullm" } }
+      await new Promise((_, reject) => signal.addEventListener("abort", () => reject(new Error("aborted"))))
+    })())
+
+    const res = await ask()
+    const reader = res.body!.getReader()
+    await reader.read()
+    await reader.cancel()
+
+    const { signal } = stream.mock.calls[0][1] as { signal: AbortSignal }
+    expect(signal.aborted).toBe(true)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(error).not.toHaveBeenCalled()
+    error.mockRestore()
   })
 })

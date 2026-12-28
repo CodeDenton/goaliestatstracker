@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { historyFor, type Message } from "@/lib/analyst";
+import { historyFor, NOTICE_HEADER, type Message } from "@/lib/analyst";
 
 const AnalystPage = () => {
 
@@ -31,12 +31,21 @@ const AnalystPage = () => {
     setInput("");
     setLoading(true);
 
-    // Shows `text` as a site notice: in place of the answer if none arrived, after it if one was cut off.
+    // Shows `text` as a site notice: in place of the answer if none arrived, after it (marked
+    // incomplete, so it isn't sent back as history) if one was cut off.
     const fail = (text: string) =>
       setMessages((prev) => {
         const last = prev[prev.length - 1];
-        const rest = last.role === "assistant" && !last.error && !last.content ? prev.slice(0, -1) : prev;
+        const answering = last.role === "assistant" && !last.error;
+        const rest = !answering ? prev : last.content ? [...prev.slice(0, -1), { ...last, incomplete: true }] : prev.slice(0, -1);
         return [...rest, { role: "assistant", content: text, error: true }];
+      });
+    const append = (chunk: string) =>
+      setMessages((prev) => {
+        const updated = [...prev];
+        const last = updated[updated.length - 1];
+        updated[updated.length - 1] = { ...last, content: last.content + chunk };
+        return updated;
       });
 
     try {
@@ -46,7 +55,9 @@ const AnalystPage = () => {
         body: JSON.stringify({ question, history }),
       });
       if (!res.ok || !res.body) {
-        fail((await res.text()) || "Something went wrong, please try again.");
+        // Only the route's own messages are shown as written; a platform error page could be anything.
+        const ours = res.headers.has(NOTICE_HEADER) ? await res.text() : "";
+        fail(ours || "Something went wrong. Please try again.");
         return;
       }
 
@@ -57,15 +68,10 @@ const AnalystPage = () => {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        const chunk = decoder.decode(value, { stream: true });
-        // append each chunk to the last message
-        setMessages((prev) => {
-          const updated = [...prev];
-          const last = updated[updated.length - 1];
-          updated[updated.length - 1] = { ...last, content: last.content + chunk };
-          return updated;
-        });
+        append(decoder.decode(value, { stream: true }));
       }
+      const rest = decoder.decode(); // a character split across the last two reads
+      if (rest) append(rest);
     } catch {
       fail("Vision lost the connection partway through. Please try again.");
     } finally {
