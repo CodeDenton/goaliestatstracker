@@ -13,7 +13,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   try {
     const goalies = await fetchGoalies()
     return [...pages, ...goalies.map((g) => ({ url: `${SITE_URL}/goalies/${g.player.id}`, changeFrequency: "daily" as const }))]
-  } catch {
-    return pages // the API is down: still list the main pages
+  } catch (error) {
+    console.error("Sitemap is missing goalie pages: the goalies API failed", error)
+    return pages // still list the main pages
   }
 }

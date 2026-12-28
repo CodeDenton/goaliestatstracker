@@ -3,6 +3,10 @@ import type { Metadata } from "next"
 // The address to advertise. Link previews, the sitemap and robots.txt use it for absolute URLs.
 export const SITE_URL = "https://creasevision.vercel.app"
 export const SITE_NAME = "CreaseVision"
+// Where page metadata (the preview card's image) points. A Vercel preview build points at itself, so a
+// change to the card can be checked there before it reaches the live site.
+export const METADATA_BASE =
+  process.env.VERCEL_ENV === "preview" && process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : SITE_URL
 export const SITE_DESCRIPTION = "Visualizing NHL goalie performance through shot maps, danger zones, and advanced metrics."
 
 // The card from app/opengraph-image.tsx. A page that sets its own openGraph loses the inherited

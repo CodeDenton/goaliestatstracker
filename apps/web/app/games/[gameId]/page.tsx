@@ -17,7 +17,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const detail = await fetchGame((await params).gameId)
-  if (!detail) return { title: "Game not found · CreaseVision" }
+  if (!detail) return preview("Game not found · CreaseVision")
   const { away, home } = detail.game
   return preview(
     `${away.abbreviation} ${away.score}–${home.score} ${home.abbreviation} · CreaseVision`,

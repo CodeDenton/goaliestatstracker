@@ -25,7 +25,7 @@ export default function OpenGraphImage() {
       <div style={{ width: "100%", height: "100%", display: "flex", background: PAPER, color: INK, padding: 72 }}>
         <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", width: 620 }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
-            <div style={{ fontSize: 84, fontWeight: 700, color: COCOA, letterSpacing: -2 }}>{SITE_NAME}</div>
+            <div style={{ fontSize: 84, color: COCOA, letterSpacing: -2 }}>{SITE_NAME}</div>
             <div style={{ fontSize: 36, lineHeight: 1.3, marginTop: 20, color: INK }}>
               NHL goalie stats, shot maps and danger zones, updated every night.
             </div>
