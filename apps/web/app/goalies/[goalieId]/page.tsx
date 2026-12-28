@@ -33,7 +33,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const found = await findGoalie((await params).goalieId)
   if (!found) return preview("Goalie not found · CreaseVision")
   const { goalie } = found
-  return preview(`${fullName(goalie)} · CreaseVision`)
+  const team = goalie.player.team.commonName.default
+  return preview(
+    `${fullName(goalie)} · CreaseVision`,
+    `${fullName(goalie)}${team ? ` (${team})` : ""}: save percentage, goals saved above expected and shot maps this season.`,
+  )
 }
 
 const DANGER: { code: LocationCode; label: string; blurb: string }[] = [
