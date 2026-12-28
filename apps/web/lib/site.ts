@@ -11,8 +11,9 @@ export const SITE_DESCRIPTION = "Visualizing NHL goalie performance through shot
 export const IMAGE_ALT = `${SITE_NAME}: a goalie in his crease, seen from above`
 
 // The card from app/opengraph-image.tsx. A page that sets its own openGraph loses the inherited
-// image, so every page names it.
-const IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: IMAGE_ALT }
+// image, so every page names it. Discord and others cache the image by its URL, so bump the
+// version whenever the card changes, or they keep showing the old one.
+const IMAGE = { url: "/opengraph-image?v=2", width: 1200, height: 630, alt: IMAGE_ALT }
 
 /** Link-preview tags for a page. Next replaces a parent's openGraph whole, so each page sends all of it. */
 export function preview(title: string, description = SITE_DESCRIPTION): Pick<Metadata, "title" | "description" | "openGraph"> {
