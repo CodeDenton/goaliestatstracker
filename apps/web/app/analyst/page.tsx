@@ -1,11 +1,7 @@
 "use client";
 
 import { useState } from "react";
-
-interface Message {
-  role: "user" | "assistant";
-  content: string;
-}
+import { historyFor, NOTICE_HEADER, type Message } from "@/lib/analyst";
 
 const AnalystPage = () => {
 
@@ -27,55 +23,61 @@ const AnalystPage = () => {
   
 
   const sendMessage = async () => {
-  if (!input.trim() || loading) return;
+    const question = input.trim();
+    if (!question || loading) return;
 
-  const userMessage: Message = { role: "user", content: input };
-  const updatedMessages = [...messages, userMessage];
-  setMessages(updatedMessages);
-  setInput("");
-  setLoading(true);
+    const history = historyFor(messages);
+    setMessages((prev) => [...prev, { role: "user", content: question }]);
+    setInput("");
+    setLoading(true);
 
-  // add empty assistant message to fill in as stream comes in
-  setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
-
-  try {
-    const res = await fetch("/api/analyst", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        question: input,
-        history: updatedMessages.slice(1, -1),
-      }),
-    });
-
-    const reader = res.body?.getReader();
-    const decoder = new TextDecoder();
-
-    if (!reader) return;
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      const chunk = decoder.decode(value);
-      // append each chunk to the last message
+    // Shows `text` as a site notice: in place of the answer if none arrived, after it (marked
+    // incomplete, so it isn't sent back as history) if one was cut off.
+    const fail = (text: string) =>
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        const answering = last.role === "assistant" && !last.error;
+        const rest = !answering ? prev : last.content ? [...prev.slice(0, -1), { ...last, incomplete: true }] : prev.slice(0, -1);
+        return [...rest, { role: "assistant", content: text, error: true }];
+      });
+    const append = (chunk: string) =>
       setMessages((prev) => {
         const updated = [...prev];
-        updated[updated.length - 1] = {
-          role: "assistant",
-          content: updated[updated.length - 1].content + chunk,
-        };
+        const last = updated[updated.length - 1];
+        updated[updated.length - 1] = { ...last, content: last.content + chunk };
         return updated;
       });
+
+    try {
+      const res = await fetch("/api/analyst", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question, history }),
+      });
+      if (!res.ok || !res.body) {
+        // Only the route's own messages are shown as written; a platform error page could be anything.
+        const ours = res.headers.has(NOTICE_HEADER) ? await res.text() : "";
+        fail(ours || "Something went wrong. Please try again.");
+        return;
+      }
+
+      // add empty assistant message to fill in as stream comes in
+      setMessages((prev) => [...prev, { role: "assistant", content: "" }]);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        append(decoder.decode(value, { stream: true }));
+      }
+      const rest = decoder.decode(); // a character split across the last two reads
+      if (rest) append(rest);
+    } catch {
+      fail("Vision lost the connection partway through. Please try again.");
+    } finally {
+      setLoading(false);
     }
-  } catch {
-    setMessages((prev) => [
-      ...prev,
-      { role: "assistant", content: "Something went wrong, please try again." },
-    ]);
-  } finally {
-    setLoading(false);
-  }
-};
+  };
 
   return (
     <div className="h-[calc(100vh-64px)] bg-paper text-ink flex flex-col">
@@ -95,10 +97,13 @@ const AnalystPage = () => {
             className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
           >
             <div
+              role={msg.error ? "alert" : undefined}
               className={`max-w-[75%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                 msg.role === "user"
                   ? "bg-cocoa text-white"
-                  : "bg-card border border-line text-ink"
+                  : msg.error
+                    ? "border border-dashed border-line-strong bg-paper text-muted"
+                    : "bg-card border border-line text-ink"
               }`}
             >
               {msg.content}

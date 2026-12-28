@@ -38,10 +38,10 @@ The public Analyst endpoint calls Anthropic and must be protected by Vercel's Fi
 - Condition: `@vercel/firewall`
 - Rate limit ID: `analyst-chat`
 - Counting key: IP
-- Strategy: Fixed window, **5 requests per minute**
+- Strategy: Fixed window, **6 requests per 600 seconds**
 - Action: 429 (Rate Limit)
 
-Save the rule, select **Review Changes**, and publish it. The route fails closed with a 503 response if Vercel cannot perform this check, so an absent or unavailable rule cannot result in an unprotected Anthropic request. The endpoint also accepts only a small, validated request body and limits conversation history to control prompt cost.
+Save the rule, select **Review Changes**, and publish it. The Hobby plan allows one rate-limit rule with a window of at most 600 seconds, so this one rule covers both bursts and sustained use: at most 36 questions per IP an hour. Because the window is fixed, a visitor can fit up to 12 questions in a short burst across a window boundary (6 just before it resets, 6 just after). The route fails closed with a 503 response if Vercel cannot perform the check or the rule is missing, so an absent or unavailable rule cannot result in an unprotected Anthropic request. The endpoint also accepts only a small, validated request body and limits conversation history to control prompt cost.
 
 ## Web tests
 
