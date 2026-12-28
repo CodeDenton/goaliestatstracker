@@ -1,14 +1,11 @@
+import { connection } from "next/server"
 import GoalieHome from "@/components/GoalieHome"
 
-// Cache the rendered leaderboard at Vercel. The API data is refreshed by the
-// nightly import, so rendering this route for every visitor only adds API wake
-// time without making the data meaningfully fresher.
-export const revalidate = 3600
-
-const page = () => {
-  return (
-    <GoalieHome/>
-  )
+// Rendered per visit rather than at build time, so a deploy can't fail while the API on Render is
+// asleep or slow. Visits stay fast: the goalie data itself is cached for an hour (lib/goalies.ts).
+const page = async () => {
+  await connection()
+  return <GoalieHome />
 }
 
 export default page
