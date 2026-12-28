@@ -6,7 +6,7 @@ import { preview } from "@/lib/site"
 import TeamFilter from "@/components/games/TeamFilter"
 import { fetchGames, formatDay, NHL_TEAMS, PAGE_SIZE } from "@/lib/games"
 
-export const metadata: Metadata = preview("Games · CreaseVision", "Every NHL game this season, with both goalies' shot maps.")
+export const metadata: Metadata = preview("Games · CreaseVision")
 
 type Props = { searchParams: Promise<{ team?: string; page?: string }> }
 
