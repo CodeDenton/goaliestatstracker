@@ -61,6 +61,11 @@ public class NhlLiveClient {
         return get("score/now");
     }
 
+    /** The scoreboard for one date (yyyy-mm-dd, the NHL's game date). */
+    public JsonNode score(java.time.LocalDate date) {
+        return get("score/" + date);
+    }
+
     // Callers only read the tree, so one copy can be shared. Failures aren't kept: the next call tries again.
     private JsonNode get(String path) {
         Instant now = clock.instant();

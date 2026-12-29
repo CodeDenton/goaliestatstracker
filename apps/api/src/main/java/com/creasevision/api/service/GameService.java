@@ -64,15 +64,36 @@ public class GameService {
     @Transactional(readOnly = true)
     public GameDetail game(Long id) {
         Game game = games.findById(id).orElseThrow(() -> new NotFoundException("Game " + id + " was not found."));
-        List<Shot> shotList = shots.findByGameIdOrderByNhlEventIdAsc(id).stream()
-                .map(s -> new Shot(s.getGoalieId(), s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX(),
+        return details(List.of(game)).getFirst();
+    }
+
+    /** Every stored regular-season game on one date (the NHL's game date), with shots. */
+    @Transactional(readOnly = true)
+    public List<GameDetail> gamesOn(LocalDate date) {
+        return details(games.findByGameDateAndGameTypeOrderByIdAsc(date, REGULAR_SEASON));
+    }
+
+    /** Every stored regular-season game of the season, with shots, in a handful of queries. */
+    @Transactional(readOnly = true)
+    public List<GameDetail> seasonGames(String season) {
+        return details(games.findBySeasonIdAndGameTypeOrderByGameDateDescIdDesc(season, REGULAR_SEASON));
+    }
+
+    // Loads the games' shots, teams and goalie lines in a few queries, however many games there are.
+    private List<GameDetail> details(List<Game> list) {
+        if (list.isEmpty()) return List.of();
+        Map<Long, List<Shot>> shotsByGame = shots.findByGameIdInOrderByGameIdAscNhlEventIdAsc(list.stream().map(Game::getId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(s -> s.getGameId(), Collectors.mapping(s -> new Shot(s.getGoalieId(),
+                        s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX(),
                         ShotZone.classify(s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX()),
                         (int) Math.round(ShotZone.distance(s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX())),
                         "GOAL".equals(s.getOutcome()), s.getShooterName(), s.getShotType(), s.getPeriod(),
-                        s.getTimeInPeriod(), s.getXg(), s.getNhlEventId()))
+                        s.getTimeInPeriod(), s.getXg(), s.getNhlEventId()), Collectors.toList())));
+        List<GameSummary> summaries = summaries(list, byId(teams.findAll()));
+        return summaries.stream()
+                .map(summary -> new GameDetail(summary, shotsByGame.getOrDefault(summary.gameId(), List.of())))
                 .toList();
-        Map<Integer, Team> gameTeams = byId(teams.findAllById(List.of(game.getHomeTeamId(), game.getAwayTeamId())));
-        return new GameDetail(summaries(List.of(game), gameTeams).getFirst(), shotList);
     }
 
     // Loads every goalie line and goalie for these games in two queries, however many games there are.
