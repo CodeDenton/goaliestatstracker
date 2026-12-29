@@ -1,6 +1,7 @@
 import type { Metadata } from "next"
 import Breadcrumbs from "@/components/Breadcrumbs"
 import { notFound } from "next/navigation"
+import { connection } from "next/server"
 import ExpectedGoals from "@/components/games/ExpectedGoals"
 import GoalieRow from "@/components/games/GoalieRow"
 import LiveRefresher, { LIVE_REFRESH_MS, PRE_GAME_REFRESH_MS } from "@/components/games/LiveRefresher"
@@ -18,17 +19,6 @@ import {
 import { preview } from "@/lib/site"
 
 type Props = { params: Promise<{ gameId: string }> }
-
-// No games are built ahead of time: each is rendered on its first visit, then served from cache.
-export async function generateStaticParams() {
-  return []
-}
-
-// How long a rendered game stays cached. It has to be declared here: a page first rendered on a visit doesn't
-// pass its data requests' lifetimes on to Vercel's cache, which then keeps the page forever, so a live game
-// froze at whatever moment it was first opened. 20 seconds matches the live data (lib/live.ts); a stored
-// game re-renders from its hourly-cached data, so the extra renders are cheap.
-export const revalidate = 20
 
 // A stored game once the nightly import has it; until then, straight from the NHL's live feed.
 const load = async (gameId: string): Promise<GameDetail | LiveGame | null> =>
@@ -51,7 +41,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   )
 }
 
+// Rendered on every visit, never cached as a whole page. Cached game pages stayed as they were first opened
+// on Vercel, so a live game froze mid-game, and a page cache on top of the data cache would put a live game
+// two refreshes behind anyway. Stored games still read hourly-cached data, so a render is cheap.
 export default async function GamePage({ params }: Props) {
+  await connection()
   const detail = await load((await params).gameId)
   if (!detail) notFound()
   const { game, shots } = detail

@@ -28,9 +28,13 @@ const fullName = (team: TeamSide): TeamSide =>
   ({ ...team, name: NHL_TEAMS.find((t) => t.abbreviation === team.abbreviation)?.name ?? team.name })
 export const withFullNames = (game: GameSummary): GameSummary => ({ ...game, away: fullName(game.away), home: fullName(game.home) })
 
-/** Null when the NHL has no such game or it isn't a regular-season game. */
+/**
+ * Null when the NHL has no such game or it isn't a regular-season game. Never cached here: the game page
+ * refreshes every 30 seconds and should show what the API has now. The API keeps each NHL answer for 15
+ * seconds, so viewers don't add load on the NHL.
+ */
 export async function fetchLiveGame(gameId: string): Promise<LiveGame | null> {
-  const res = await fetch(api(`/api/live/games/${encodeURIComponent(gameId)}`), LIVE)
+  const res = await fetch(api(`/api/live/games/${encodeURIComponent(gameId)}`), { cache: "no-store" })
   if (res.status === 404 || res.status === 400) return null
   if (!res.ok) throw new Error(`Live game API failed with ${res.status}`)
   const live: LiveGame = await res.json()
