@@ -1,12 +1,15 @@
 import GoalieGrid from "@/components/GoalieGrid"
+import LiveStrip from "@/components/LiveStrip"
 import { fetchGoalies } from "@/lib/goalies"
+import { fetchTodayOrNull } from "@/lib/live"
 import { fetchSeasonLabel } from "@/lib/season"
 
 const Home = async () => {
-  const [goalies, season] = await Promise.all([fetchGoalies(), fetchSeasonLabel()])
+  const [goalies, season, today] = await Promise.all([fetchGoalies(), fetchSeasonLabel(), fetchTodayOrNull()])
 
   return (
     <main className="min-h-screen bg-paper text-ink font-sans">
+      <LiveStrip today={today} />
       <GoalieGrid goalies={goalies} season={season} />
 
       <footer className="border-t border-line py-5">

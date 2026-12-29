@@ -2,7 +2,7 @@
 // API's /api/live endpoints. Shapes match LiveGameService in the API; a live game has the same shape as a
 // stored one plus where it stands.
 
-import type { GameDetail, GameSummary, GoalieLine, Shot } from "./games"
+import { NHL_TEAMS, periodLabel, type GameDetail, type GameSummary, type GoalieLine, type Shot, type TeamSide } from "./games"
 
 export type LiveState = {
   gameState: string | null
@@ -23,18 +23,38 @@ const api = (path: string) => `${process.env.NEXT_PUBLIC_API_URL}${path}`
 // The NHL's feed changes about every 20 seconds, so a fresher copy would show nothing new.
 const LIVE = { next: { revalidate: 20 } }
 
+// The NHL's live feed names teams by nickname ("Kings"); stored games use the full name, so live games do too.
+const fullName = (team: TeamSide): TeamSide =>
+  ({ ...team, name: NHL_TEAMS.find((t) => t.abbreviation === team.abbreviation)?.name ?? team.name })
+export const withFullNames = (game: GameSummary): GameSummary => ({ ...game, away: fullName(game.away), home: fullName(game.home) })
+
 /** Null when the NHL has no such game or it isn't a regular-season game. */
 export async function fetchLiveGame(gameId: string): Promise<LiveGame | null> {
   const res = await fetch(api(`/api/live/games/${encodeURIComponent(gameId)}`), LIVE)
   if (res.status === 404 || res.status === 400) return null
   if (!res.ok) throw new Error(`Live game API failed with ${res.status}`)
-  return res.json()
+  const live: LiveGame = await res.json()
+  return { ...live, game: withFullNames(live.game) }
 }
 
+// Today's games are extras on pages that work without them, so a slow answer is dropped rather than waited for.
+const TODAY_TIMEOUT_MS = 3000
+
 export async function fetchToday(): Promise<Today> {
-  const res = await fetch(api("/api/live/today"), LIVE)
+  const res = await fetch(api("/api/live/today"), { ...LIVE, signal: AbortSignal.timeout(TODAY_TIMEOUT_MS) })
   if (!res.ok) throw new Error(`Today API failed with ${res.status}`)
-  return res.json()
+  const today: Today = await res.json()
+  return { ...today, games: today.games.map(({ game, live }) => ({ game: withFullNames(game), live })) }
+}
+
+/** Today's games, or null when the live API fails or is slow: the sections that use it just stay hidden. */
+export async function fetchTodayOrNull(): Promise<Today | null> {
+  try {
+    return await fetchToday()
+  } catch (error) {
+    console.error("Today's games failed", error)
+    return null
+  }
 }
 
 const NOT_STARTED = new Set(["FUT", "PRE"])
@@ -43,6 +63,38 @@ const IN_PROGRESS = new Set(["LIVE", "CRIT"])
 export const hasStarted = (state: string | null) => state != null && !NOT_STARTED.has(state)
 /** Being played now, so worth refreshing. OVER (ended, result not yet official) counts as finished. */
 export const isInProgress = (state: string | null) => state != null && IN_PROGRESS.has(state)
+
+/** Where a live game stands: "2nd · 08:14", "2nd intermission", "Shootout". */
+export function liveClock(live: LiveState): string {
+  const period = live.periodType === "SO" ? "Shootout" : periodLabel(live.period)
+  if (live.inIntermission) return `${period} intermission`
+  return live.clock ? `${period} · ${live.clock}` : period
+}
+
+/** The goalie having the best night so far: the highest live GSAx in the game. Null until a shot is scored. */
+export function bestLiveGoalie(game: GameSummary): { goalie: GoalieLine; team: TeamSide } | null {
+  let best: { goalie: GoalieLine; team: TeamSide } | null = null
+  for (const team of [game.away, game.home]) {
+    for (const goalie of team.goalies) {
+      if (goalie.gsax == null) continue
+      if (!best || goalie.gsax > best.goalie.gsax!) best = { goalie, team }
+    }
+  }
+  return best
+}
+
+/**
+ * The cards for Tonight. A finished game the nightly import has already stored shows its stored card, which
+ * has the goalies; the live feed leaves them off finished games. `live` is null for those.
+ */
+export function tonightCards(games: TodayGame[], stored: GameSummary[]): { game: GameSummary; live: LiveState | null }[] {
+  const byId = new Map(stored.map((g) => [g.gameId, g]))
+  return games.map(({ game, live }) => {
+    const finished = hasStarted(live.gameState) && !isInProgress(live.gameState)
+    const kept = finished ? byId.get(game.gameId) : undefined
+    return kept ? { game: kept, live: null } : { game, live }
+  })
+}
 
 const REGULATION_PERIOD = 20 * 60
 

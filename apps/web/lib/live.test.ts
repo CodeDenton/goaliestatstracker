@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { HIGH_DANGER_XG } from "./danger"
-import { firstShotFaced, gameSeconds, hasStarted, highDanger, isInProgress, saveOfGame, scaleFor, xgTimeline } from "./live"
-import { goalieLine, shot } from "./test-fixtures"
+import { bestLiveGoalie, fetchTodayOrNull, firstShotFaced, gameSeconds, hasStarted, highDanger, isInProgress, liveClock, saveOfGame, scaleFor, tonightCards, withFullNames, xgTimeline } from "./live"
+import { gameSummary, goalieLine, liveState, shot, teamSide } from "./test-fixtures"
 
 // Goalie 1 plays for the away team, goalie 2 for the home team.
 const AWAY = new Set([1])
@@ -107,4 +107,75 @@ it("finds when a relief goalie faced his first shot", () => {
   // Event order isn't always game order.
   const earlier = shot({ goalieId: 3, period: 1, timeInPeriod: "19:00" })
   expect(firstShotFaced([first, earlier], 3)).toBe(earlier)
+})
+
+describe("liveClock", () => {
+  it("says where the game stands", () => {
+    expect(liveClock(liveState())).toBe("2nd · 08:14")
+    expect(liveClock(liveState({ inIntermission: true }))).toBe("2nd intermission")
+    expect(liveClock(liveState({ period: 4, periodType: "OT", clock: "03:10" }))).toBe("OT · 03:10")
+    expect(liveClock(liveState({ period: 5, periodType: "SO", clock: null }))).toBe("Shootout")
+  })
+})
+
+describe("bestLiveGoalie", () => {
+  it("picks the highest live GSAx from either team", () => {
+    const lankinen = goalieLine({ goalieId: 2, name: "Kevin Lankinen", gsax: 0.9 })
+    const game = gameSummary({
+      away: teamSide({ goalies: [goalieLine({ goalieId: 1, gsax: -0.7 })] }),
+      home: teamSide({ abbreviation: "VAN", goalies: [lankinen, goalieLine({ goalieId: 3, gsax: null })] }),
+    })
+    expect(bestLiveGoalie(game)).toEqual({ goalie: lankinen, team: game.home })
+  })
+
+  it("is null until a shot is scored", () => {
+    expect(bestLiveGoalie(gameSummary({ away: teamSide({ goalies: [goalieLine()] }) }))).toBeNull()
+  })
+})
+
+it("gives live games the full team names stored games use", () => {
+  const game = withFullNames(gameSummary({ away: teamSide({ abbreviation: "LAK", name: "Kings" }), home: teamSide({ abbreviation: "XXX", name: "Mystery" }) }))
+  expect([game.away.name, game.home.name]).toEqual(["Los Angeles Kings", "Mystery"])
+})
+
+describe("fetchTodayOrNull", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it("is null when the live API is down, so its sections just stay hidden", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })))
+    expect(await fetchTodayOrNull()).toBeNull()
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed") }))
+    expect(await fetchTodayOrNull()).toBeNull()
+  })
+
+  it("gives up on a slow answer instead of holding up the page", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const fetch = vi.fn(async (_: unknown, init?: RequestInit) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal)
+      throw new DOMException("The operation timed out.", "TimeoutError")
+    })
+    vi.stubGlobal("fetch", fetch)
+    expect(await fetchTodayOrNull()).toBeNull()
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+})
+
+describe("tonightCards", () => {
+  const stored = gameSummary({ gameId: 1, away: teamSide({ goalies: [goalieLine({ name: "Thatcher Demko" })] }) })
+  const fromFeed = gameSummary({ gameId: 1 })
+
+  it("shows a finished game's stored card, which has its goalies", () => {
+    expect(tonightCards([{ game: fromFeed, live: liveState({ gameState: "OFF" }) }], [stored])).toEqual([{ game: stored, live: null }])
+  })
+
+  it("keeps the live card for games being played or not yet stored", () => {
+    const live = liveState()
+    expect(tonightCards([{ game: fromFeed, live }], [stored])).toEqual([{ game: fromFeed, live }])
+    const final = liveState({ gameState: "FINAL" })
+    expect(tonightCards([{ game: fromFeed, live: final }], [])).toEqual([{ game: fromFeed, live: final }])
+  })
 })
