@@ -17,6 +17,8 @@ public interface ShotEventRepository extends JpaRepository<ShotEvent, Long> {
 
     List<ShotEvent> findByGameIdOrderByNhlEventIdAsc(Long gameId);
 
+    List<ShotEvent> findByGameIdInOrderByGameIdAscNhlEventIdAsc(List<Long> gameIds);
+
     // Shots without xG (penalty shots, unknown net) are left out of both the expected and the actual goals, and so
     // are shots an older model scored, which the next refresh rescores.
     @Query("""
