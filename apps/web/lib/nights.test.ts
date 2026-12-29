@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { allNights, fetchLatestNight, fetchNight, neighbours, nightLabel, pickName, rubricChips, shortNight, statLine } from "./nights"
+import { allNights, fetchLatestNight, fetchNight, fetchNightArchive, neighbours, nightsWonBy, nightLabel, pickName, rubricChips, shortNight, statLine } from "./nights"
 import { night, nightPick } from "./test-fixtures"
 
 describe("rubricChips", () => {
@@ -45,6 +45,13 @@ describe("the list of nights", () => {
     expect(allNights(archive, null)).toBe(archive)
   })
 
+  it("finds the nights a goalie won", () => {
+    const won = [{ date: "2026-12-28", winner: nightPick({ goalieId: 7 }) }, ...archive]
+    expect(nightsWonBy(won, 7)).toEqual(["2026-12-28"])
+    expect(nightsWonBy(won, 8477968)).toEqual(["2026-12-27", "2026-12-26", "2026-12-22"])
+    expect(nightsWonBy(won, 1)).toEqual([])
+  })
+
   it("links to the nights either side, skipping days without games", () => {
     expect(neighbours(archive, "2026-12-26")).toEqual({ previous: "2026-12-22", next: "2026-12-27" })
     expect(neighbours(archive, "2026-12-27")).toEqual({ previous: "2026-12-26", next: null })
@@ -88,6 +95,14 @@ describe("fetching nights", () => {
   it("fails loudly when the API is down, so the page shows its error screen", async () => {
     vi.stubGlobal("fetch", answer(503))
     await expect(fetchNight("2026-12-28")).rejects.toThrow("503")
+  })
+
+  it("gives up on a slow archive when asked to, instead of holding up a profile", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal!.reason))
+    })))
+    expect(await fetchNightArchive(10)).toEqual([])
   })
 
   it("gives the home card nothing when the latest night fails, instead of failing the home page", async () => {

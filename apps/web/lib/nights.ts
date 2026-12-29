@@ -58,10 +58,11 @@ const api = (path: string) => `${process.env.NEXT_PUBLIC_API_URL}${path}`
 // A finished night only changes once, when the nightly import replaces the live feed's numbers. A minute keeps a
 // night that has just finished from waiting long behind an "in progress" answer.
 const A_MINUTE = { next: { revalidate: 60 } }
-// The archive only changes with the nightly import.
-const FEW_MINUTES = { next: { revalidate: 300 } }
-// The home card is an extra on a page that works without it: a slow answer is dropped, not waited for.
-const HOME_TIMEOUT_MS = 3000
+// The archive only changes with the nightly import, and the night pages add the latest night themselves. Hourly
+// also keeps goalie profiles, which read it for the badge, regenerating on their usual hourly cycle.
+const HOURLY = { next: { revalidate: 3600 } }
+/** For an extra on a page that works without it (the home card, the profile badge): a slow answer is dropped. */
+export const EXTRA_TIMEOUT_MS = 3000
 
 const withNames = (night: Night): Night => ({ ...night, games: night.games.map(withFullNames) })
 
@@ -85,7 +86,7 @@ export async function fetchNight(date: string): Promise<NightResult> {
 /** The most recent finished night, or null if there isn't one or the API fails or is slow. */
 export async function fetchLatestNight(): Promise<Night | null> {
   try {
-    const res = await fetch(api("/api/nights/latest"), { ...A_MINUTE, signal: AbortSignal.timeout(HOME_TIMEOUT_MS) })
+    const res = await fetch(api("/api/nights/latest"), { ...A_MINUTE, signal: AbortSignal.timeout(EXTRA_TIMEOUT_MS) })
     if (!res.ok) return null
     return withNames(await res.json())
   } catch (error) {
@@ -94,10 +95,13 @@ export async function fetchLatestNight(): Promise<Night | null> {
   }
 }
 
-/** The season's stored nights, newest first, or an empty list if the API fails. */
-export async function fetchNightArchive(): Promise<ArchivedNight[]> {
+/**
+ * The season's stored nights, newest first, or an empty list if the API fails. With timeoutMs, a slow answer
+ * also gives an empty list: the archive takes the API several seconds to rebuild after each refresh.
+ */
+export async function fetchNightArchive(timeoutMs?: number): Promise<ArchivedNight[]> {
   try {
-    const res = await fetch(api("/api/nights"), FEW_MINUTES)
+    const res = await fetch(api("/api/nights"), { ...HOURLY, signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined })
     if (!res.ok) throw new Error(`Night archive API failed with ${res.status}`)
     return ((await res.json()) as NightArchive).nights
   } catch (error) {
@@ -113,6 +117,10 @@ export function allNights(archive: ArchivedNight[], latest: Night | null): Archi
   if (!latest?.winner || archive.some((n) => n.date === latest.date)) return archive
   return [{ date: latest.date, winner: latest.winner }, ...archive].sort((a, b) => b.date.localeCompare(a.date))
 }
+
+/** The nights this goalie was Goalie of the Night, newest first. */
+export const nightsWonBy = (nights: ArchivedNight[], goalieId: number): string[] =>
+  nights.filter((n) => n.winner.goalieId === goalieId).map((n) => n.date)
 
 /** The nights either side of `date` in the list, for previous and next links. */
 export function neighbours(nights: ArchivedNight[], date: string): { previous: string | null; next: string | null } {
