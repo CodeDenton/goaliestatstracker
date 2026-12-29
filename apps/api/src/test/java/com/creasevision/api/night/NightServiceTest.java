@@ -100,11 +100,74 @@ class NightServiceTest {
         when(nhl.score(NIGHT)).thenThrow(new NhlUnavailableException("down", null));
         when(games.gamesOn(NIGHT)).thenReturn(List.of(first, second));
 
-        assertThat(service.night(NIGHT).winner().goalieId()).isEqualTo(3L);
+        Night night = service.night(NIGHT);
+        assertThat(night.winner().goalieId()).isEqualTo(3L);
+        // Nothing says the stored games are all of them, so the night isn't called stored or kept.
+        assertThat(night.source()).isEqualTo("unverified");
+        service.night(NIGHT);
+        verify(nhl, times(2)).score(NIGHT);
 
         LocalDate nothingStored = NIGHT.plusDays(1);
         when(nhl.score(nothingStored)).thenThrow(new NhlUnavailableException("down", null));
         assertThatThrownBy(() -> service.night(nothingStored)).isInstanceOf(NhlUnavailableException.class);
+    }
+
+    @Test
+    void ignoresAPostponedGameSoTheNightCanStillFinish() {
+        ObjectNode postponed = scheduled("FUT", 12);
+        postponed.put("gameScheduleState", "PPD");
+        when(nhl.score(NIGHT)).thenReturn(board(NIGHT, scheduled("OFF", 10), scheduled("OFF", 11), postponed));
+        when(games.gamesOn(NIGHT)).thenReturn(List.of(first, second));
+        when(gameRows.existsByIdAndSourceUpdatedAtIsNotNull(any())).thenReturn(true);
+
+        Night night = service.night(NIGHT);
+
+        assertThat(night.source()).isEqualTo("stored");
+        assertThat(night.games()).extracting(g -> g.gameId()).containsExactly(10L, 11L);
+    }
+
+    @Test
+    void aNightNotPlayedYetIsNotFoundRatherThanInProgress() {
+        when(nhl.score(NIGHT)).thenReturn(board(NIGHT, scheduled("FUT", 10), scheduled("PRE", 11)));
+
+        assertThatThrownBy(() -> service.night(NIGHT)).isInstanceOf(NotFoundException.class).hasMessageContaining("haven't been played");
+    }
+
+    @Test
+    void checksEachScheduledGameIsStoredNotJustTheCount() {
+        // A stored game the scoreboard doesn't list, and a scheduled game the import doesn't have yet.
+        GameDetail stray = game(99, first.game().away(), first.game().home(), first.shots());
+        when(nhl.score(NIGHT)).thenReturn(board(NIGHT, scheduled("OFF", 10), scheduled("OFF", 11)));
+        when(games.gamesOn(NIGHT)).thenReturn(List.of(first, stray));
+        when(gameRows.existsByIdAndSourceUpdatedAtIsNotNull(any())).thenReturn(true);
+        when(live.game(11L)).thenReturn(new LiveGameService.LiveGame(second.game(), second.shots(), null));
+
+        Night night = service.night(NIGHT);
+
+        assertThat(night.source()).isEqualTo("live");
+        assertThat(night.games()).extracting(g -> g.gameId()).containsExactly(10L, 11L);
+    }
+
+    @Test
+    void aFinishedGameTheNhlCantReturnIsTheNhlBeingUnavailable() {
+        when(nhl.score(NIGHT)).thenReturn(board(NIGHT, scheduled("OFF", 10)));
+        when(live.game(10L)).thenThrow(new NotFoundException("no play-by-play yet"));
+
+        assertThatThrownBy(() -> service.night(NIGHT)).isInstanceOf(NhlUnavailableException.class);
+    }
+
+    @Test
+    void latestStopsAskingTheNhlOnceItFailsAndUsesStoredNights() {
+        LocalDate today = NIGHT.plusDays(2);
+        when(nhl.scoreNow()).thenReturn(JSON.createObjectNode().put("currentDate", today.toString()));
+        when(nhl.score(any())).thenThrow(new NhlUnavailableException("down", null));
+        when(games.gamesOn(NIGHT)).thenReturn(List.of(first, second));
+
+        Night night = service.latest();
+
+        assertThat(night.date()).isEqualTo(NIGHT);
+        assertThat(night.source()).isEqualTo("unverified");
+        verify(nhl, times(1)).score(any());
     }
 
     @Test
@@ -125,7 +188,9 @@ class NightServiceTest {
     void theArchiveListsEachStoredNightsWinnerNewestFirst() {
         GameDetail earlier = new GameDetail(new GameService.GameSummary(9L, NIGHT.minusDays(1), "OFF", "REG",
                 first.game().away(), first.game().home()), first.shots());
-        when(games.seasonGames("20262027")).thenReturn(List.of(second, earlier, first));
+        GameDetail undated = new GameDetail(new GameService.GameSummary(8L, null, "OFF", "REG",
+                first.game().away(), first.game().home()), first.shots());
+        when(games.seasonGames("20262027")).thenReturn(List.of(second, earlier, undated, first));
 
         NightService.Archive archive = service.season("20262027");
 

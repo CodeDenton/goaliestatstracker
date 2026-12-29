@@ -154,8 +154,8 @@ public final class NightScorer {
             long gameId, Integer eventId, double xg, Integer period, String timeInPeriod) { }
 
     /**
-     * A finished night. source is "stored" once every game is imported, "live" when read from the NHL's feed
-     * before that. ranking lists every goalie who could win, best first; winner is its first entry, and is null only
+     * A finished night. source is "stored" once every game is imported, "live" when some were read from the NHL's
+     * feed before that, and "unverified" when the NHL couldn't be reached and only the stored games were scored. ranking lists every goalie who could win, best first; winner is its first entry, and is null only
      * when no goalie's shots were scored.
      */
     public record Night(LocalDate date, String source, Pick winner, Pick roughNight, SaveOfTheNight saveOfTheNight,

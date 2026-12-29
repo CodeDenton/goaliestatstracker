@@ -37,6 +37,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 public class NightService {
     private static final Logger log = LoggerFactory.getLogger(NightService.class);
     private static final Set<String> FINISHED = Set.of("FINAL", "OFF");
+    private static final Set<String> NOT_STARTED = Set.of("FUT", "PRE");
     private static final int REGULAR_SEASON = 2;
     // How far back "latest" looks for a finished night: covers the All-Star and holiday breaks.
     private static final int LOOK_BACK_DAYS = 14;
@@ -57,20 +58,27 @@ public class NightService {
     }
 
     public Night night(LocalDate date) {
+        return night(date, true);
+    }
+
+    // askNhl false scores only what's stored: "latest" stops asking once the NHL has failed, so a visitor isn't kept
+    // waiting through a timeout for every day it looks back.
+    private Night night(LocalDate date, boolean askNhl) {
         Cache cache = caches.getCache(NIGHTS_CACHE);
         Night kept = cache == null ? null : cache.get(date, Night.class);
         if (kept != null) return kept;
+        if (!askNhl) return unverified(date, new NotFoundException("No stored games on " + date + "."));
 
         List<JsonNode> scheduled;
         try {
             scheduled = scheduled(date);
         } catch (NhlUnavailableException exception) {
-            // Without the NHL's schedule, a night the import already has is still worth showing.
-            List<GameDetail> stored = games.gamesOn(date);
-            if (stored.isEmpty()) throw exception;
-            return NightScorer.score(date, "stored", stored);
+            return unverified(date, exception);
         }
         if (scheduled.isEmpty()) throw new NotFoundException("There were no regular-season games on " + date + ".");
+        if (scheduled.stream().allMatch(game -> NOT_STARTED.contains(game.path("gameState").asText()))) {
+            throw new NotFoundException("The games on " + date + " haven't been played yet.");
+        }
         if (!scheduled.stream().allMatch(game -> FINISHED.contains(game.path("gameState").asText()))) {
             throw new NightInProgressException("Not every game on " + date + " has finished yet.");
         }
@@ -82,13 +90,9 @@ public class NightService {
         for (JsonNode game : scheduled) {
             long id = game.path("id").asLong();
             GameDetail detail = stored.get(id);
-            if (detail == null) {
-                LiveGameService.LiveGame fromFeed = live.game(id);
-                detail = new GameDetail(fromFeed.game(), fromFeed.shots());
-            }
-            night.add(detail);
+            night.add(detail != null ? detail : fromFeed(id));
         }
-        boolean allStored = stored.size() == scheduled.size();
+        boolean allStored = scheduled.stream().allMatch(game -> stored.containsKey(game.path("id").asLong()));
         Night result = NightScorer.score(date, allStored ? "stored" : "live", night);
         // A stored night won't change until the next import, which clears this cache.
         if (allStored && cache != null) cache.put(date, result);
@@ -97,12 +101,16 @@ public class NightService {
 
     /** The most recent night whose games have all finished. */
     public Night latest() {
-        LocalDate day = today();
+        LocalDate nhlToday = nhlToday();
+        boolean askNhl = nhlToday != null;
+        LocalDate day = askNhl ? nhlToday : LocalDate.now(ZoneId.of("America/New_York"));
         for (int i = 0; i <= LOOK_BACK_DAYS; i++, day = day.minusDays(1)) {
             try {
-                return night(day);
-            } catch (NotFoundException | NightInProgressException | NhlUnavailableException skipped) {
-                // An off day, a night still being played, or one we can't read right now: try the one before.
+                return night(day, askNhl);
+            } catch (NhlUnavailableException down) {
+                askNhl = false;
+            } catch (NotFoundException | NightInProgressException skipped) {
+                // An off day, or a night still being played: try the one before.
             }
         }
         throw new NotFoundException("No finished night in the last " + LOOK_BACK_DAYS + " days.");
@@ -113,34 +121,54 @@ public class NightService {
     public Archive season(String season) {
         Map<LocalDate, List<GameDetail>> byDate = new TreeMap<>(Comparator.reverseOrder());
         for (GameDetail detail : games.seasonGames(season)) {
+            if (detail.game().gameDate() == null) continue;
             byDate.computeIfAbsent(detail.game().gameDate(), d -> new ArrayList<>()).add(detail);
         }
         List<ArchivedNight> nights = new ArrayList<>();
         byDate.forEach((date, list) -> {
-            if (date == null) return;
             Pick winner = NightScorer.score(date, "stored", list).winner();
             if (winner != null) nights.add(new ArchivedNight(date, winner));
         });
         return new Archive(season, nights);
     }
 
+    // Without the NHL's schedule, the games already stored for the night are still worth showing, but nothing says
+    // they're all of them, so the night is labelled "unverified" and not kept.
+    private Night unverified(LocalDate date, RuntimeException ifNothingStored) {
+        List<GameDetail> stored = games.gamesOn(date);
+        if (stored.isEmpty()) throw ifNothingStored;
+        return NightScorer.score(date, "unverified", stored);
+    }
+
+    // A finished game the NHL can't return is the NHL being unavailable, not a night without games.
+    private GameDetail fromFeed(long gameId) {
+        try {
+            LiveGameService.LiveGame game = live.game(gameId);
+            return new GameDetail(game.game(), game.shots());
+        } catch (NotFoundException missing) {
+            throw new NhlUnavailableException("The NHL has no data for finished game " + gameId + " yet.", missing);
+        }
+    }
+
+    // Postponed, cancelled and suspended games stay on their original date's scoreboard and never finish.
     private List<JsonNode> scheduled(LocalDate date) {
         List<JsonNode> list = new ArrayList<>();
         for (JsonNode game : nhl.score(date).path("games")) {
-            if (game.path("gameType").asInt() == REGULAR_SEASON && date.toString().equals(game.path("gameDate").asText())) {
+            if (game.path("gameType").asInt() == REGULAR_SEASON && date.toString().equals(game.path("gameDate").asText())
+                    && "OK".equals(game.path("gameScheduleState").asText("OK"))) {
                 list.add(game);
             }
         }
         return list;
     }
 
-    // The NHL's "today", which rolls over at its own time; the Eastern date if the NHL can't be reached.
-    private LocalDate today() {
+    // The NHL's "today", which rolls over at its own time; null if the NHL can't be reached.
+    private LocalDate nhlToday() {
         try {
             return LocalDate.parse(nhl.scoreNow().path("currentDate").asText());
         } catch (RuntimeException exception) {
-            log.warn("Couldn't read the NHL's current date; using Eastern time", exception);
-            return LocalDate.now(ZoneId.of("America/New_York"));
+            log.warn("Couldn't read the NHL's current date; looking back from Eastern time", exception);
+            return null;
         }
     }
 
