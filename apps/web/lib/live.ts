@@ -53,6 +53,15 @@ export function gameSeconds(period: number | null, timeInPeriod: string | null):
   return (period - 1) * REGULATION_PERIOD + Number(match[1]) * 60 + Number(match[2])
 }
 
+/**
+ * Shots in the order they happened. Stored shots come in the NHL's event order, which a play fixed after the
+ * fact can break. Shots without a time keep their place at the end.
+ */
+export function inGameOrder(shots: Shot[]): Shot[] {
+  const at = (s: Shot) => gameSeconds(s.period, s.timeInPeriod) ?? Number.POSITIVE_INFINITY
+  return [...shots].sort((a, b) => at(a) - at(b))
+}
+
 export type TimelinePoint = { seconds: number; away: number; home: number; goal: "away" | "home" | null }
 
 /**
@@ -64,7 +73,7 @@ export function xgTimeline(shots: Shot[], awayGoalieIds: Set<number>, scale = { 
   const points: TimelinePoint[] = [{ seconds: 0, away: 0, home: 0, goal: null }]
   let away = 0
   let home = 0
-  for (const shot of shots) {
+  for (const shot of inGameOrder(shots)) {
     const seconds = gameSeconds(shot.period, shot.timeInPeriod)
     if (seconds == null) continue
     // A shot on the away goalie was taken by the home team.
@@ -102,4 +111,5 @@ export function highDanger(shots: Shot[], goalieId: number, threshold: number) {
 }
 
 /** The first shot a goalie faced: for a relief goalie, roughly when he came in. */
-export const firstShotFaced = (shots: Shot[], goalieId: number) => shots.find((s) => s.goalieId === goalieId) ?? null
+export const firstShotFaced = (shots: Shot[], goalieId: number) =>
+  inGameOrder(shots).find((s) => s.goalieId === goalieId) ?? null

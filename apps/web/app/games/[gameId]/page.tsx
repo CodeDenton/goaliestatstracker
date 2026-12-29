@@ -3,7 +3,7 @@ import Breadcrumbs from "@/components/Breadcrumbs"
 import { notFound } from "next/navigation"
 import ExpectedGoals from "@/components/games/ExpectedGoals"
 import GoalieRow from "@/components/games/GoalieRow"
-import LiveRefresher from "@/components/games/LiveRefresher"
+import LiveRefresher, { LIVE_REFRESH_MS, PRE_GAME_REFRESH_MS } from "@/components/games/LiveRefresher"
 import ShotMap from "@/components/games/ShotMap"
 import StartTime from "@/components/games/StartTime"
 import TeamGoalies from "@/components/games/TeamGoalies"
@@ -57,7 +57,7 @@ export default async function GamePage({ params }: Props) {
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-7 px-6 pt-7 pb-20 font-sans">
-      <LiveRefresher live={playing} />
+      <LiveRefresher every={playing ? LIVE_REFRESH_MS : !started ? PRE_GAME_REFRESH_MS : null} />
       <Breadcrumbs trail={[{ href: "/games", label: "Games" }, { label: `${away.abbreviation} at ${home.abbreviation} · ${day}` }]} />
 
       {started ? <Scoreboard detail={detail} live={live} day={day} /> : <Upcoming away={away} home={home} live={live!} day={day} />}
@@ -94,7 +94,7 @@ const Scoreboard = ({ detail, live, day }: { detail: GameDetail; live: LiveState
             <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />LIVE
           </span>
           <span className="font-medium text-ink-soft">{liveClock(live)}</span>
-          <span>· Updates every 30 seconds</span>
+          <span>· Updates automatically</span>
         </p>
       ) : (
         <p className="text-[15px] text-muted">{finalLabel(game.lastPeriodType)} · {day}</p>
@@ -192,7 +192,7 @@ const SaveOfTheGame = ({ shot, goalies }: { shot: Shot; goalies: GoalieLine[] })
       <p className="text-[15px] text-ink-soft">
         <span className="font-semibold text-ink">{goalie}</span> stopped {shot.shooter ?? "a shot"}
         {" "}from {shot.distanceFeet} ft, a {formatXg(shot.xg)} chance
-        {shot.period != null && `, ${periodLabel(shot.period)} ${shot.timeInPeriod ?? ""}`.trimEnd()}. It&apos;s ringed on the map below.
+        {shot.period != null && `, ${periodLabel(shot.period)} ${shot.timeInPeriod ?? ""}`.trimEnd()}. It&apos;s ringed on the shot map.
       </p>
     </section>
   )
@@ -204,7 +204,7 @@ const goalieDetails = (goalie: GoalieLine, shots: Shot[]) => {
   if (danger.shots > 0) lines.push(`High danger: ${danger.saves} of ${danger.shots} saved`)
   if (!goalie.starter) {
     const first = firstShotFaced(shots, goalie.goalieId)
-    if (first?.period != null) lines.push(`In by the ${periodLabel(first.period)}, ${first.timeInPeriod ?? ""} (first shot faced)`.replace(", (", " ("))
+    if (first?.period != null) lines.push(`First shot faced: ${periodLabel(first.period)} ${first.timeInPeriod ?? ""}`.trimEnd())
   }
   return lines
 }

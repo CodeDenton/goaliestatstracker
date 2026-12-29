@@ -46,6 +46,15 @@ describe("xgTimeline", () => {
     expect(points.map((p) => p.goal)).toEqual([null, null, "home", null])
   })
 
+  it("follows game time even when the shots arrive out of order", () => {
+    const points = xgTimeline([
+      shot({ goalieId: 2, period: 2, timeInPeriod: "05:00", xg: 0.2 }),
+      shot({ goalieId: 2, period: 1, timeInPeriod: "10:00", xg: 0.1 }),
+    ], AWAY)
+    expect(points.map((p) => p.seconds)).toEqual([0, 600, 1500])
+    expect(points.map((p) => p.away)).toEqual([0, 0.1, expect.closeTo(0.3)])
+  })
+
   it("scales each team so its line ends at the header's figure", () => {
     const points = xgTimeline([shot({ goalieId: 2, xg: 0.5 }), shot({ goalieId: 1, xg: 0.5 })], AWAY, { away: 0.9, home: 1.1 })
     expect(points.at(-1)!.away).toBeCloseTo(0.45)
@@ -95,4 +104,7 @@ it("finds when a relief goalie faced his first shot", () => {
   const first = shot({ goalieId: 3, period: 2, timeInPeriod: "12:40" })
   expect(firstShotFaced([shot({ goalieId: 1 }), first, shot({ goalieId: 3, period: 3 })], 3)).toBe(first)
   expect(firstShotFaced([shot({ goalieId: 1 })], 3)).toBeNull()
+  // Event order isn't always game order.
+  const earlier = shot({ goalieId: 3, period: 1, timeInPeriod: "19:00" })
+  expect(firstShotFaced([first, earlier], 3)).toBe(earlier)
 })

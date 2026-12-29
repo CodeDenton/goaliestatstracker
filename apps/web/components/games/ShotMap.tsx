@@ -69,7 +69,12 @@ const ShotMap = ({ shots, away, home, highlightEventId = null }: {
     [away, home],
   )
 
-  const picked = visible.find((s) => s.index === selected)
+  // The ringed shot stays on the rink whatever the filters, though it isn't counted in them.
+  const dots = useMemo(() => {
+    const ringed = placed.find((s) => isHighlighted(s, highlightEventId))
+    return ringed && !visible.includes(ringed) ? [...visible, ringed] : visible
+  }, [placed, visible, highlightEventId])
+  const picked = dots.find((s) => s.index === selected)
   const periods = [null, 1, 2, 3, ...(placed.some(isOvertime) ? [4] : [])]
   // Games imported before shooters and periods were saved have neither until they're re-imported.
   const hasDetails = placed.some((s) => s.period != null)
@@ -80,7 +85,7 @@ const ShotMap = ({ shots, away, home, highlightEventId = null }: {
       <section aria-label="Shot map" className="flex flex-col gap-3.5">
         <div className="relative aspect-[200/85] w-full">
           <Rink label={`NHL rink. ${away.name} goalie defends the left net, ${home.name} the right.`} />
-          {visible.map((s) => (
+          {dots.map((s) => (
             <button
               key={s.index}
               type="button"

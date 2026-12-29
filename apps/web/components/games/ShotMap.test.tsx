@@ -62,6 +62,14 @@ describe("ShotMap", () => {
     expect(screen.getByRole("status").textContent).toMatch(/^Save of the game · High Shooter/)
   })
 
+  it("keeps the save of the game on the rink when a filter would hide it, without counting it", () => {
+    const mixed = [shot({ goalieId: 2, period: 1, xg: 0.02, shooter: "First" }), shot({ goalieId: 2, period: 3, xg: 0.4, shooter: "Third", eventId: 9 })]
+    render(<ShotMap shots={mixed} away={away} home={home} highlightEventId={9} />)
+    fireEvent.click(screen.getByRole("button", { name: "1st" }))
+    expect(dot("Third")).toBeTruthy()
+    expect(screen.getByText("1 shots · 0 goals")).toBeTruthy()
+  })
+
   it("explains every colour in the legend", () => {
     render(<ShotMap shots={shots} away={away} home={home} />)
     const legend = screen.getByRole("list", { name: "Legend" })
