@@ -159,7 +159,10 @@ const Played = ({ shots, away, home, live }: { shots: Shot[]; away: TeamSide; ho
       {hasTimes && <XgTimeline shots={shots} away={away} home={home} nowSeconds={now} />}
 
       {shots.length > 0 ? (
-        <ShotMap shots={shots} away={away} home={home} highlightEventId={best?.eventId ?? null} />
+        // The save of the night links here (#shot-map); the save it rings is that game's hardest save, the same one.
+        <div id="shot-map" className="scroll-mt-24">
+          <ShotMap shots={shots} away={away} home={home} highlightEventId={best?.eventId ?? null} />
+        </div>
       ) : (
         <p className="rounded-2xl border border-line bg-card p-6 text-muted">
           {playing ? "No shots on goal yet." : "Shot locations for this game aren't available yet."}
