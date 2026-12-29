@@ -171,6 +171,34 @@ class NightServiceTest {
     }
 
     @Test
+    void latestTriesTheSameNightFromStoredGamesWhenOneGameCantBeRead() {
+        when(nhl.scoreNow()).thenReturn(JSON.createObjectNode().put("currentDate", NIGHT.toString()));
+        when(nhl.score(NIGHT)).thenReturn(board(NIGHT, scheduled("OFF", 10), scheduled("OFF", 11)));
+        when(games.gamesOn(NIGHT)).thenReturn(List.of(first, second));
+        when(gameRows.existsByIdAndSourceUpdatedAtIsNotNull(10L)).thenReturn(true);
+        when(live.game(11L)).thenThrow(new NhlUnavailableException("502 from the boxscore", null));
+
+        Night night = service.latest();
+
+        assertThat(night.date()).isEqualTo(NIGHT);
+        assertThat(night.source()).isEqualTo("unverified");
+    }
+
+    @Test
+    void aNightFallsBackToItsStoredGamesWhenOneGameCantBeRead() {
+        when(nhl.score(NIGHT)).thenReturn(board(NIGHT, scheduled("OFF", 10), scheduled("OFF", 11)));
+        when(games.gamesOn(NIGHT)).thenReturn(List.of(first));
+        when(gameRows.existsByIdAndSourceUpdatedAtIsNotNull(10L)).thenReturn(true);
+        when(live.game(11L)).thenThrow(new NhlUnavailableException("502 from the boxscore", null));
+
+        Night night = service.night(NIGHT);
+
+        assertThat(night.source()).isEqualTo("unverified");
+        assertThat(night.games()).extracting(g -> g.gameId()).containsExactly(10L);
+        verify(games, times(1)).gamesOn(NIGHT);
+    }
+
+    @Test
     void latestSkipsANightStillBeingPlayedAndAnOffDay() {
         LocalDate today = NIGHT.plusDays(2);
         ObjectNode now = JSON.createObjectNode().put("currentDate", today.toString());

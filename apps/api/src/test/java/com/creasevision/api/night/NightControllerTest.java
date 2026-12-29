@@ -46,6 +46,10 @@ class NightControllerTest {
     void rejectsABadDateOrSeason() throws Exception {
         mvc.perform(get("/api/nights/yesterday")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/nights").param("season", "2026")).andExpect(status().isBadRequest());
+        // Eight digits that aren't a season: each would otherwise be cached until the next refresh.
+        mvc.perform(get("/api/nights").param("season", "20262028")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/nights").param("season", "00000001")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/nights").param("season", "30003001")).andExpect(status().isBadRequest());
     }
 
     @Test

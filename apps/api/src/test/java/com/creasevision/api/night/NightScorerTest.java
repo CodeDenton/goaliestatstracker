@@ -120,6 +120,15 @@ class NightScorerTest {
     }
 
     @Test
+    void aNightWhereEveryonePlayedWellHasNoRoughNight() {
+        Night night = NightScorer.score(NIGHT, "stored", List.of(
+                game(10, team("LAK", 2, goalie(1, "W", 25, 1, 2.0, 1.0)), team("VAN", 1, goalie(2, "L", 22, 2, 2.4, 0.4)),
+                        concat(saves(1, 24, 0.08), saves(2, 20, 0.1)))));
+
+        assertThat(night.roughNight()).isNull();
+    }
+
+    @Test
     void theSaveOfTheNightIsTheHardestShotAnyoneStopped() {
         Night night = NightScorer.score(NIGHT, "stored", List.of(
                 game(10, team("LAK", 2, goalie(1, "W", 25, 1, 2.0, 1.0)), team("VAN", 1, goalie(2, "L", 22, 2, 1.0, -1.0)),
