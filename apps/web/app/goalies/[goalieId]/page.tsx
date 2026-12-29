@@ -6,9 +6,11 @@ import { notFound } from "next/navigation"
 import GsaxTrend from "@/components/GsaxTrend"
 import GoalieAvatar from "@/components/games/GoalieAvatar"
 import GameLog from "@/components/goalie/GameLog"
+import NightBadge from "@/components/goalie/NightBadge"
 import ZoneSection from "@/components/goalie/ZoneSection"
 import { NHL_TEAMS, formatPct } from "@/lib/games"
 import { fmtGsax } from "@/lib/gsax"
+import { fetchNightArchive, nightsWonBy } from "@/lib/nights"
 import {
   MIN_SHOTS, ageOn, fetchBio, fetchGameLog, fetchGoalies, formatHeight, leagueRank, locationSummary, divergingFill, ordinal, shotsFaced,
   type GoalieStats, type LocationCode,
@@ -52,7 +54,8 @@ export default async function GoaliePage({ params }: Props) {
   const { goalie, goalies } = found
   const { player, gsax } = goalie
   const id = player.id
-  const [gameLog, season] = await Promise.all([fetchGameLog(id), fetchSeasonLabel()])
+  // The badge is an extra: if the archive is slow (it's rebuilt after each refresh) the profile renders without it.
+  const [gameLog, season, nights] = await Promise.all([fetchGameLog(id), fetchSeasonLabel(), fetchNightArchive({ timeoutMs: 3000 })])
   // NHL's season numbers can lag our own game log (or be missing for a goalie who barely played),
   // so fall back to totals from the games we have.
   const team = player.team.abbrev ?? gameLog[0]?.team ?? null
@@ -133,6 +136,9 @@ export default async function GoaliePage({ params }: Props) {
                   <span className="font-semibold text-white">{player.wins ?? 0}–{player.losses ?? 0}–{player.overtimeLosses ?? 0}</span>
                   {shutouts != null && <> · {shutouts} SO</>}
                 </p>
+                <div className="mt-3 empty:hidden">
+                  <NightBadge dates={nightsWonBy(nights, id)} />
+                </div>
               </div>
             </div>
 
