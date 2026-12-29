@@ -13,7 +13,7 @@ import { HIGH_DANGER_XG, formatXg } from "@/lib/danger"
 import { fetchGame, finalLabel, formatDay, periodLabel, type GameDetail, type GoalieLine, type Shot, type TeamSide } from "@/lib/games"
 import { fetchGoalies, type GoalieStats } from "@/lib/goalies"
 import {
-  fetchLiveGame, firstShotFaced, gameSeconds, hasStarted, highDanger, isInProgress, saveOfGame, type LiveGame, type LiveState,
+  fetchLiveGame, firstShotFaced, liveClock, gameSeconds, hasStarted, highDanger, isInProgress, saveOfGame, type LiveGame, type LiveState,
 } from "@/lib/live"
 import { preview } from "@/lib/site"
 
@@ -102,12 +102,6 @@ const Scoreboard = ({ detail, live, day }: { detail: GameDetail; live: LiveState
       <ExpectedGoals away={away} home={home} />
     </section>
   )
-}
-
-const liveClock = (live: LiveState) => {
-  const period = live.periodType === "SO" ? "Shootout" : periodLabel(live.period)
-  if (live.inIntermission) return `${period} intermission`
-  return live.clock ? `${period} · ${live.clock}` : period
 }
 
 const Upcoming = ({ away, home, live, day }: { away: TeamSide; home: TeamSide; live: LiveState; day: string }) => (

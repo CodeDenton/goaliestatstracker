@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import GameCard from "@/components/games/GameCard"
+import LiveRefresher, { LIVE_REFRESH_MS } from "@/components/games/LiveRefresher"
+import { fetchTodayOrNull, isInProgress } from "@/lib/live"
 import { seasonLabel } from "@/lib/season"
 import { preview } from "@/lib/site"
 import TeamFilter from "@/components/games/TeamFilter"
@@ -14,11 +16,17 @@ export default async function GamesPage({ searchParams }: Props) {
   const params = await searchParams
   const team = NHL_TEAMS.some((t) => t.abbreviation === params.team) ? params.team : undefined
   const page = Math.max(0, Number.parseInt(params.page ?? "0", 10) || 0)
-  const data = await fetchGames(page, team)
+  // Today's games lead the first page only. If the live feed is down the section is simply left out.
+  const [data, today] = await Promise.all([fetchGames(page, team), page === 0 ? fetchTodayOrNull() : null])
   const season = seasonLabel(data.season)
+  const tonight = (today?.games ?? []).filter(({ game }) => !team || game.away.abbreviation === team || game.home.abbreviation === team)
+  const anyLive = tonight.some(({ live }) => isInProgress(live.gameState))
 
+  // A game stored overnight can still be on the NHL's "today" for a while: show it once, in Tonight.
+  const tonightIds = new Set(tonight.map(({ game }) => game.gameId))
+  const rows = data.rows.filter((game) => !tonightIds.has(game.gameId))
   // Rows arrive newest first, and grouping keeps that order.
-  const days = Object.entries(Object.groupBy(data.rows, (game) => game.gameDate))
+  const days = Object.entries(Object.groupBy(rows, (game) => game.gameDate))
 
   const pageLink = (target: number) => `/games?${new URLSearchParams({ ...(team ? { team } : {}), page: String(target) })}`
   const hasOlder = (page + 1) * PAGE_SIZE < data.total
@@ -35,12 +43,29 @@ export default async function GamesPage({ searchParams }: Props) {
         <TeamFilter team={team} />
       </div>
 
-      {data.rows.length === 0 && <p className="text-muted">No games yet{team ? " for this team" : ""}.</p>}
+      <LiveRefresher every={anyLive ? LIVE_REFRESH_MS : null} />
+
+      {tonight.length > 0 && (
+        <section aria-label="Tonight" className="flex flex-col gap-3.5">
+          <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-cocoa">
+            Tonight{today ? ` · ${formatDay(today.date)}` : ""}
+          </h2>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3.5">
+            {tonight.map(({ game, live }, i) => (
+              <div key={game.gameId} className="animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
+                <GameCard game={game} live={live} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {rows.length === 0 && tonight.length === 0 && <p className="text-muted">No games yet{team ? " for this team" : ""}.</p>}
 
       {team ? (
         // One team plays at most once a day, so day headings would each hold a single card.
         <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3.5">
-          {data.rows.map((game, i) => (
+          {rows.map((game, i) => (
             <div key={game.gameId} className="animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
               <GameCard game={game} showDate />
             </div>
