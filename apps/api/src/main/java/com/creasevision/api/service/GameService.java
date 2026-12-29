@@ -69,7 +69,7 @@ public class GameService {
                         ShotZone.classify(s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX()),
                         (int) Math.round(ShotZone.distance(s.getXCoordinate(), s.getYCoordinate(), s.getAttackedNetX())),
                         "GOAL".equals(s.getOutcome()), s.getShooterName(), s.getShotType(), s.getPeriod(),
-                        s.getTimeInPeriod(), s.getXg()))
+                        s.getTimeInPeriod(), s.getXg(), s.getNhlEventId()))
                 .toList();
         Map<Integer, Team> gameTeams = byId(teams.findAllById(List.of(game.getHomeTeamId(), game.getAwayTeamId())));
         return new GameDetail(summaries(List.of(game), gameTeams).getFirst(), shotList);
@@ -155,9 +155,11 @@ public class GameService {
      * x and y are NHL rink coordinates in feet; attackedNetX (+89 or -89) is the net the shot was aimed at.
      * zone and distanceFeet use the same rules as every other zone stat (ShotZone). Periods 1-3 are
      * regulation and 4 is overtime. xg is the model's chance the shot went in; null when it wasn't scored.
+     * eventId is the NHL's id for the play, unique within the game.
      */
     public record Shot(Long goalieId, Integer x, Integer y, Integer attackedNetX, String zone, int distanceFeet,
-            boolean goal, String shooter, String shotType, Integer period, String timeInPeriod, Double xg) { }
+            boolean goal, String shooter, String shotType, Integer period, String timeInPeriod, Double xg,
+            Integer eventId) { }
 
     public record GameDetail(GameSummary game, List<Shot> shots) { }
 }
