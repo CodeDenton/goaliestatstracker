@@ -14,11 +14,20 @@ export const IMAGE_ALT = `${SITE_NAME}: a goalie in his crease, seen from above`
 // image, so every page names it.
 const IMAGE = { url: "/opengraph-image", width: 1200, height: 630, alt: IMAGE_ALT }
 
-/** Link-preview tags for a page. Next replaces a parent's openGraph whole, so each page sends all of it. */
-export function preview(title: string, description = SITE_DESCRIPTION): Pick<Metadata, "title" | "description" | "openGraph"> {
+/**
+ * Link-preview tags for a page. Next replaces a parent's openGraph whole, so each page sends all of it. A page
+ * with its own card passes it as image; every other page shows the site's.
+ */
+export function preview(
+  title: string,
+  description = SITE_DESCRIPTION,
+  image: { url: string; alt: string } = IMAGE,
+): Pick<Metadata, "title" | "description" | "openGraph" | "twitter"> {
+  const card = { width: 1200, height: 630, ...image }
   return {
     title,
     description,
-    openGraph: { title, description, siteName: SITE_NAME, type: "website", locale: "en_US", images: [IMAGE] },
+    openGraph: { title, description, siteName: SITE_NAME, type: "website", locale: "en_US", images: [card] },
+    twitter: { card: "summary_large_image", images: [card] },
   }
 }
