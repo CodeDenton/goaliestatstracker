@@ -5,7 +5,7 @@ import { shortNight } from "@/lib/nights"
 const NightBadge = ({ dates }: { dates: string[] }) => {
   if (dates.length === 0) return null
   return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
       <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 font-semibold text-cocoa-dark">
         <svg aria-hidden viewBox="0 0 16 16" className="h-3.5 w-3.5">
           <path d="M8 1.5l1.9 4 4.4.5-3.3 3 .9 4.3L8 11.1l-3.9 2.2.9-4.3-3.3-3 4.4-.5z" fill="currentColor" />

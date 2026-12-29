@@ -102,7 +102,7 @@ describe("fetching nights", () => {
     vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
       init?.signal?.addEventListener("abort", () => reject(init.signal!.reason))
     })))
-    expect(await fetchNightArchive({ timeoutMs: 10 })).toEqual([])
+    expect(await fetchNightArchive(10)).toEqual([])
   })
 
   it("gives the home card nothing when the latest night fails, instead of failing the home page", async () => {
