@@ -24,6 +24,12 @@ export async function generateStaticParams() {
   return []
 }
 
+// How long a rendered game stays cached. It has to be declared here: a page first rendered on a visit doesn't
+// pass its data requests' lifetimes on to Vercel's cache, which then keeps the page forever, so a live game
+// froze at whatever moment it was first opened. 20 seconds matches the live data (lib/live.ts); a stored
+// game re-renders from its hourly-cached data, so the extra renders are cheap.
+export const revalidate = 20
+
 // A stored game once the nightly import has it; until then, straight from the NHL's live feed.
 const load = async (gameId: string): Promise<GameDetail | LiveGame | null> =>
   (await fetchGame(gameId)) ?? (await fetchLiveGame(gameId))
