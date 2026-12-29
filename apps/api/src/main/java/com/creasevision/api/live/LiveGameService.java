@@ -38,8 +38,10 @@ public class LiveGameService {
     private static final Logger log = LoggerFactory.getLogger(LiveGameService.class);
     private static final int REGULAR_SEASON = 2;
     private static final Set<String> NOT_STARTED = Set.of("FUT", "PRE");
-    private static final Set<String> IN_PROGRESS = Set.of("LIVE", "CRIT");
-    private static final Set<String> FINISHED = Set.of("FINAL", "OFF");
+    // OVER: play has ended (often after overtime or a shootout) but the result isn't official yet.
+    private static final Set<String> FINISHED = Set.of("OVER", "FINAL", "OFF");
+    // Today's games that get goalie lines: the ones being played or just finished, for the home strip.
+    private static final Set<String> WITH_GOALIES = Set.of("LIVE", "CRIT", "OVER");
 
     private final NhlLiveClient nhl;
     private final XgModel model;
@@ -89,7 +91,7 @@ public class LiveGameService {
             List<Future<TodayGame>> pending = games.stream().map(game -> executor.submit(() -> todayGame(game))).toList();
             List<TodayGame> result = new ArrayList<>();
             for (Future<TodayGame> future : pending) result.add(future.get());
-            return new Today(LocalDate.parse(board.path("currentDate").asText()), result);
+            return new Today(date(board, "currentDate"), result);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new NhlUnavailableException("Interrupted reading today's games", exception);
@@ -99,7 +101,18 @@ public class LiveGameService {
     }
 
     private TodayGame todayGame(JsonNode game) {
-        if (IN_PROGRESS.contains(text(game, "gameState"))) {
+        try {
+            return todayGameOrThrow(game);
+        } catch (RuntimeException exception) {
+            // One odd scoreboard line shouldn't take the whole board down: list what's readable.
+            log.warn("Today's line for game {} failed", game.path("id").asLong(), exception);
+            return new TodayGame(new GameSummary(game.path("id").asLong(), date(game, "gameDate"), text(game, "gameState"),
+                    null, side(game.path("awayTeam"), List.of()), side(game.path("homeTeam"), List.of())), liveState(game));
+        }
+    }
+
+    private TodayGame todayGameOrThrow(JsonNode game) {
+        if (WITH_GOALIES.contains(text(game, "gameState"))) {
             try {
                 LiveGame live = game(game.path("id").asLong());
                 return new TodayGame(live.game(), live.live());
@@ -117,7 +130,7 @@ public class LiveGameService {
         String lastPeriodType = FINISHED.contains(state)
                 ? firstText(game.path("gameOutcome"), "lastPeriodType", game.path("periodDescriptor"), "periodType")
                 : null;
-        return new GameSummary(game.path("id").asLong(), LocalDate.parse(game.path("gameDate").asText()), state,
+        return new GameSummary(game.path("id").asLong(), date(game, "gameDate"), state,
                 lastPeriodType, side(game.path("awayTeam"), awayGoalies), side(game.path("homeTeam"), homeGoalies));
     }
 
@@ -152,7 +165,8 @@ public class LiveGameService {
 
     /**
      * The goalies who have played: official shots, saves and goals from the box score; xGA and GSAx from the
-     * scored shots, scaled like the season figures. The starter is whoever faced the team's first shot.
+     * scored shots, scaled like the season figures, and null until one of the goalie's shots is scored. The box
+     * score names the starter once the game is final; until then the starter is whoever faced the team's first shot.
      */
     private static List<GoalieLine> playedGoalies(JsonNode boxGoalies, List<ScoredShot> shots, Map<Long, JsonNode> roster,
             double scale) {
@@ -166,8 +180,9 @@ public class LiveGameService {
             int toi = seconds == null ? 0 : seconds;
             if (id > 0 && (toi > 0 || firstShot >= 0)) played.add(new Played(goalie, id, firstShot, toi));
         }
-        // Whoever faced a shot first, then whoever has played longest (no shots yet).
-        Comparator<Played> order = Comparator.comparingInt((Played p) -> p.firstShot() < 0 ? Integer.MAX_VALUE : p.firstShot())
+        // The NHL's starter first when it says; then whoever faced a shot first, then whoever has played longest.
+        Comparator<Played> order = Comparator.comparing((Played p) -> !p.box().path("starter").asBoolean(false))
+                .thenComparingInt(p -> p.firstShot() < 0 ? Integer.MAX_VALUE : p.firstShot())
                 .thenComparing(Comparator.comparingInt(Played::seconds).reversed());
         played.sort(order);
 
@@ -176,10 +191,11 @@ public class LiveGameService {
             Played goalie = played.get(i);
             JsonNode box = goalie.box();
             double expected = 0;
-            int scoredGoals = 0;
+            int scoredShots = 0, scoredGoals = 0;
             for (ScoredShot shot : shots) {
                 if (shot.row().goalieId() != goalie.id() || shot.xg() == null) continue;
                 expected += shot.xg() * scale;
+                scoredShots++;
                 if (shot.row().goal()) scoredGoals++;
             }
             JsonNode spot = roster.get(goalie.id());
@@ -189,7 +205,7 @@ public class LiveGameService {
                     spot == null ? null : text(spot, "headshot"), i == 0, text(box, "decision"), shotsAgainst,
                     integer(box, "saves"), integer(box, "goalsAgainst"),
                     shotsAgainst == null || shotsAgainst == 0 ? null : box.path("savePctg").asDouble(),
-                    round(expected), round(expected - scoredGoals)));
+                    scoredShots == 0 ? null : round(expected), scoredShots == 0 ? null : round(expected - scoredGoals)));
         }
         return lines;
     }
@@ -215,6 +231,14 @@ public class LiveGameService {
 
     private static String text(JsonNode node, String field) {
         return node.hasNonNull(field) ? node.path(field).asText() : null;
+    }
+
+    private static LocalDate date(JsonNode node, String field) {
+        try {
+            return node.hasNonNull(field) ? LocalDate.parse(node.path(field).asText()) : null;
+        } catch (java.time.format.DateTimeParseException exception) {
+            return null;
+        }
     }
 
     private static Integer integer(JsonNode node, String field) {

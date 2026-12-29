@@ -183,6 +183,65 @@ class LiveGameServiceTest {
         assertThat(live.game().away().goalies()).isEmpty();
     }
 
+    @Test
+    void leavesExpectedGoalsEmptyForAGoalieWhoHasNotFacedAScoredShot() throws IOException {
+        // The backup has just come in: on the ice, but no shots yet.
+        JsonNode box = fixture("live-boxscore.json");
+        ((ObjectNode) box.path("playerByGameStats").path("awayTeam").path("goalies").get(1)).put("toi", "00:40");
+        when(nhl.boxscore(LIVE)).thenReturn(box);
+
+        GoalieLine relief = service.game(LIVE).game().away().goalies().get(1);
+
+        assertThat(relief.goalieId()).isEqualTo(8484857L);
+        assertThat(relief.expectedGoalsAgainst()).isNull();
+        assertThat(relief.gsax()).isNull();
+    }
+
+    @Test
+    void trustsTheNhlsStarterOnceTheBoxScoreNamesOne() throws IOException {
+        // Once a game is final the box score marks the starter, even if the other goalie faced the first shot.
+        JsonNode box = fixture("live-boxscore.json");
+        ((ObjectNode) box.path("playerByGameStats").path("awayTeam").path("goalies").get(1)).put("toi", "05:00").put("starter", true);
+        when(nhl.boxscore(LIVE)).thenReturn(box);
+
+        List<GoalieLine> kings = service.game(LIVE).game().away().goalies();
+
+        assertThat(kings).extracting(GoalieLine::goalieId).containsExactly(8484857L, 8476341L);
+        assertThat(kings).extracting(GoalieLine::starter).containsExactly(true, false);
+    }
+
+    @Test
+    void treatsAGameThatIsOverButNotYetOfficialAsFinishedWithItsGoalies() throws IOException {
+        JsonNode board = fixture("score-now.json");
+        for (JsonNode game : board.path("games")) if (game.path("id").asLong() == LIVE) ((ObjectNode) game).put("gameState", "OVER");
+        ObjectNode pbp = (ObjectNode) fixture("live-play-by-play.json");
+        pbp.put("gameState", "OVER");
+        when(nhl.scoreNow()).thenReturn(board);
+        when(nhl.playByPlay(LIVE)).thenReturn(pbp);
+
+        LiveGameService.TodayGame over = service.today().games().stream()
+                .filter(g -> g.game().gameId() == LIVE).findFirst().orElseThrow();
+
+        assertThat(over.game().gameState()).isEqualTo("OVER");
+        assertThat(over.game().lastPeriodType()).isEqualTo("REG");
+        assertThat(over.game().away().goalies()).isNotEmpty();
+    }
+
+    @Test
+    void stillListsTheOtherGamesWhenOneScoreboardLineIsMalformed() throws IOException {
+        JsonNode board = fixture("score-now.json");
+        ((ObjectNode) board.path("games").get(0)).remove("gameDate");
+        ((ObjectNode) board.path("games").get(0)).put("gameState", "LIVE");
+        when(nhl.scoreNow()).thenReturn(board);
+        when(nhl.playByPlay(2026020619L)).thenThrow(new NhlUnavailableException("down", null));
+
+        LiveGameService.Today today = service.today();
+
+        assertThat(today.games()).hasSize(7);
+        assertThat(today.games().getFirst().game().gameDate()).isNull();
+        assertThat(today.games().getFirst().game().away().abbreviation()).isEqualTo("VGK");
+    }
+
     private static GoalieLine single(List<GoalieLine> goalies) {
         assertThat(goalies).hasSize(1);
         return goalies.getFirst();

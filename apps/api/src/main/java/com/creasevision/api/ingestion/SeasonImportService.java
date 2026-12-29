@@ -20,7 +20,7 @@ public class SeasonImportService {
         this.nhl=nhl; this.config=config; this.profiles=profiles; this.seasons=seasons; this.teams=teams; this.stints=stints; this.stats=stats; this.runs=runs;
     }
     // Also run on its own by the import and backfill commands, so drop the responses built from the old stats.
-    @CacheEvict(cacheNames = { "game-index", "goalie-compare", "goalie-gsax", "goalies" }, allEntries = true)
+    @CacheEvict(cacheNames = { "game-index", "goalie-compare", "goalie-gsax", "gsax-scale", "goalies" }, allEntries = true)
     public SeasonImportResult importSeason(String id) {
         ensureSeason(id); ImportRun run = new ImportRun(); run.setImportType("GOALIE_SEASON_STATS"); run.setSeasonId(id); run.setStartedAt(OffsetDateTime.now()); run.setStatus("RUNNING"); run=runs.save(run);
         try {

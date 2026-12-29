@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Upcoming, live and just-finished games, straight from the NHL. The web caches these for 20 seconds. */
+/** Upcoming, live and just-finished games, straight from the NHL. Responses may be reused for 15 seconds. */
 @RestController
 @RequestMapping("/api/live")
 public class LiveController {
