@@ -50,6 +50,8 @@ export type Shot = {
   timeInPeriod: string | null
   /** The model's chance this shot went in; null when it wasn't scored. */
   xg: number | null
+  /** The NHL's id for the play, unique within the game. */
+  eventId: number | null
 }
 
 export type GameDetail = { game: GameSummary; shots: Shot[] }

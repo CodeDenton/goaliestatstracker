@@ -12,5 +12,5 @@ export const teamSide = (overrides: Partial<TeamSide> = {}): TeamSide => ({
 
 export const shot = (overrides: Partial<Shot> = {}): Shot => ({
   goalieId: 1, x: 80, y: 0, attackedNetX: 89, zone: "INNER_SLOT", distanceFeet: 9, goal: false,
-  shooter: null, shotType: "wrist", period: 1, timeInPeriod: "05:00", xg: 0.1, ...overrides,
+  shooter: null, shotType: "wrist", period: 1, timeInPeriod: "05:00", xg: 0.1, eventId: null, ...overrides,
 })

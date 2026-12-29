@@ -51,6 +51,17 @@ describe("ShotMap", () => {
     expect(screen.getByRole("status").textContent).toContain("High danger · 25% xG")
   })
 
+  it("rings the save of the game and says so", () => {
+    const withIds = shots.map((s, i) => ({ ...s, eventId: i + 100 }))
+    render(<ShotMap shots={withIds} away={away} home={home} highlightEventId={102} />)
+    expect(dot("High Shooter").getAttribute("aria-label")).toMatch(/save of the game$/)
+    expect(dot("High Shooter").className).toContain("outline-ink")
+    expect(dot("Medium Shooter").className).not.toContain("outline-ink")
+
+    fireEvent.mouseEnter(dot("High Shooter"))
+    expect(screen.getByRole("status").textContent).toMatch(/^Save of the game · High Shooter/)
+  })
+
   it("explains every colour in the legend", () => {
     render(<ShotMap shots={shots} away={away} home={home} />)
     const legend = screen.getByRole("list", { name: "Legend" })

@@ -2,7 +2,10 @@ import GoalieAvatar from "@/components/games/GoalieAvatar"
 import { decisionLabel, formatPct, type GoalieLine, type TeamSide } from "@/lib/games"
 import { fmtGsax, gsaxColor } from "@/lib/gsax"
 
-const GoalieRow = ({ goalie, team, reverse }: { goalie: GoalieLine; team: TeamSide; reverse: boolean }) => {
+/** `details` adds short lines under the stats, such as high-danger saves. */
+const GoalieRow = ({ goalie, team, reverse, details = [] }: {
+  goalie: GoalieLine; team: TeamSide; reverse: boolean; details?: string[]
+}) => {
   const decision = decisionLabel(goalie.decision)
   return (
     <div className={`flex items-center gap-4 ${reverse ? "flex-row-reverse text-right" : ""}`}>
@@ -18,6 +21,7 @@ const GoalieRow = ({ goalie, team, reverse }: { goalie: GoalieLine; team: TeamSi
             {fmtGsax(goalie.gsax)} GSAx
           </span>
         )}
+        {details.map((line) => <span key={line} className="text-[13px] text-muted">{line}</span>)}
       </div>
       <div className="flex flex-col items-center gap-1.5">
         <span className="font-mono text-3xl font-semibold">{formatPct(goalie.savePctg)}</span>

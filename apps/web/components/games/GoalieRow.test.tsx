@@ -20,6 +20,11 @@ describe("GoalieRow", () => {
     expect(screen.queryByText(/GSAx/)).toBeNull()
     expect(screen.getByText("28 saves on 30 shots · 2 GA")).toBeTruthy()
   })
+
+  it("adds extra lines such as high-danger saves", () => {
+    render(<GoalieRow goalie={swayman(1.42)} team={teamSide()} reverse={false} details={["High danger: 6 of 7 saved"]} />)
+    expect(screen.getByText("High danger: 6 of 7 saved")).toBeTruthy()
+  })
 })
 
 const hexToRgb = (hex: string) => {
