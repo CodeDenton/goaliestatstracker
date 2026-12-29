@@ -46,7 +46,10 @@ function place(shot: Shot, index: number, side: Side): PlacedShot {
 const sideName = (team: TeamSide) =>
   team.goalies.length === 1 ? team.goalies[0].name ?? team.abbreviation : `${team.abbreviation} goalies`
 
-const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: TeamSide }) => {
+/** `highlightEventId` rings one shot, such as the save of the game. */
+const ShotMap = ({ shots, away, home, highlightEventId = null }: {
+  shots: Shot[]; away: TeamSide; home: TeamSide; highlightEventId?: number | null
+}) => {
   const [period, setPeriod] = useState<number | null>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [highDangerOnly, setHighDangerOnly] = useState(false)
@@ -66,7 +69,12 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
     [away, home],
   )
 
-  const picked = visible.find((s) => s.index === selected)
+  // The ringed shot stays on the rink whatever the filters, though it isn't counted in them.
+  const dots = useMemo(() => {
+    const ringed = placed.find((s) => isHighlighted(s, highlightEventId))
+    return ringed && !visible.includes(ringed) ? [...visible, ringed] : visible
+  }, [placed, visible, highlightEventId])
+  const picked = dots.find((s) => s.index === selected)
   const periods = [null, 1, 2, 3, ...(placed.some(isOvertime) ? [4] : [])]
   // Games imported before shooters and periods were saved have neither until they're re-imported.
   const hasDetails = placed.some((s) => s.period != null)
@@ -77,7 +85,7 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
       <section aria-label="Shot map" className="flex flex-col gap-3.5">
         <div className="relative aspect-[200/85] w-full">
           <Rink label={`NHL rink. ${away.name} goalie defends the left net, ${home.name} the right.`} />
-          {visible.map((s) => (
+          {dots.map((s) => (
             <button
               key={s.index}
               type="button"
@@ -86,6 +94,7 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
                 `${s.goal ? "Goal" : "Save"} by ${s.shooter ?? "unknown shooter"}`,
                 s.danger && `${DANGER_LABELS[s.danger].toLowerCase()}, ${formatXg(s.xg)} xG`,
                 `${periodLabel(s.period)} ${s.timeInPeriod ?? ""}`.trim(),
+                isHighlighted(s, highlightEventId) && "save of the game",
               ].filter(Boolean).join(", ")}
               onMouseEnter={() => setSelected(s.index)}
               onFocus={() => setSelected(s.index)}
@@ -95,10 +104,14 @@ const ShotMap = ({ shots, away, home }: { shots: Shot[]; away: TeamSide; home: T
               style={{ left: `${s.left}%`, top: `${s.top}%` }}
               className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer rounded-full p-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cocoa ${
                 `${s.goal ? "z-[2]" : "z-[1]"} ${DOT[s.kind]}`
-              } ${selected === s.index ? "z-[3] shadow-[0_0_0_3px_var(--color-cocoa)]" : ""}`}
+              } ${selected === s.index ? "z-[3] shadow-[0_0_0_3px_var(--color-cocoa)]" : ""} ${
+                isHighlighted(s, highlightEventId) ? "z-[3] outline-2 outline-offset-[3px] outline-ink" : ""
+              }`}
             />
           ))}
-          {picked && <Tooltip shot={picked} goalie={goalieNames.get(picked.goalieId) ?? null} />}
+          {picked && (
+            <Tooltip shot={picked} goalie={goalieNames.get(picked.goalieId) ?? null} saveOfGame={isHighlighted(picked, highlightEventId)} />
+          )}
         </div>
 
         <div className="flex justify-between text-[13px] font-medium text-muted">
@@ -158,7 +171,9 @@ const FilterPill = ({ pressed, onClick, children }: { pressed: boolean; onClick:
 )
 
 // Sits above the dot, or below it near the top boards, and shifts inward near the side boards.
-const Tooltip = ({ shot, goalie }: { shot: PlacedShot; goalie: string | null }) => {
+const isHighlighted = (shot: Shot, eventId: number | null) => eventId != null && shot.eventId === eventId
+
+const Tooltip = ({ shot, goalie, saveOfGame }: { shot: PlacedShot; goalie: string | null; saveOfGame: boolean }) => {
   const below = shot.top < 28
   const shiftX = shot.left < 14 ? "-8%" : shot.left > 86 ? "-92%" : "-50%"
   return (
@@ -171,7 +186,7 @@ const Tooltip = ({ shot, goalie }: { shot: PlacedShot; goalie: string | null }) 
       className="pointer-events-none absolute z-[5] rounded-[10px] bg-ink px-3 py-2.5 whitespace-nowrap"
     >
       <div className={`text-sm font-bold ${shot.goal ? "text-[#6ee7c5]" : "text-white"}`}>
-        {shot.goal ? "GOAL" : "Save"}{shot.shooter ? ` · ${shot.shooter}` : ""}
+        {shot.goal ? "GOAL" : saveOfGame ? "Save of the game" : "Save"}{shot.shooter ? ` · ${shot.shooter}` : ""}
       </div>
       {shot.danger && (
         <div className="mt-0.5 text-[13px] font-semibold text-white">{DANGER_LABELS[shot.danger]} · {formatXg(shot.xg)} xG</div>
