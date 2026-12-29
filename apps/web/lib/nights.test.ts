@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { allNights, fetchLatestNight, fetchNight, neighbours, nightLabel, rubricChips, shortNight } from "./nights"
+import { allNights, fetchLatestNight, fetchNight, neighbours, nightLabel, pickName, rubricChips, shortNight, statLine } from "./nights"
 import { night, nightPick } from "./test-fixtures"
 
 describe("rubricChips", () => {
@@ -18,6 +18,16 @@ describe("rubricChips", () => {
     ])
     expect(chips.map((c) => c.label)).toEqual(["0.0 GSAx", "1 big save", "Win"])
     expect(chips.map((c) => c.points)).toEqual([0, 0.25, 0.5])
+  })
+})
+
+describe("preview text", () => {
+  it("never prints null when the NHL leaves something out", () => {
+    expect(statLine(nightPick())).toEqual(["SJS", "29 saves on 29", "+3.1 GSAx"])
+    const sparse = nightPick({ name: null, team: null, saves: null })
+    expect(statLine(sparse)).toEqual(["+3.1 GSAx"])
+    expect(pickName(sparse)).toBe("Unknown goalie")
+    expect(pickName(nightPick({ name: null }))).toBe("SJS")
   })
 })
 

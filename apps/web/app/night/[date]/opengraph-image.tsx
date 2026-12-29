@@ -2,8 +2,7 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { ImageResponse } from "next/og"
 import { connection } from "next/server"
-import { fmtGsax } from "@/lib/gsax"
-import { fetchNight, rubricChips, shortNight } from "@/lib/nights"
+import { fetchNight, pickName, rubricChips, shortNight, statLine } from "@/lib/nights"
 import { SITE_NAME } from "@/lib/site"
 
 // A night's winner card for link previews, in the look of the site's own card (app/opengraph-image.tsx):
@@ -36,7 +35,7 @@ export default async function NightImage({ params }: { params: Promise<{ date: s
   const winner = result?.kind === "night" ? result.night.winner : null
   const face = await headshot(winner?.headshot ?? null)
   const extras = winner ? rubricChips(winner.rubric).filter((c) => c.input === "shutout" || c.input === "bigSaves").map((c) => c.label) : []
-  const line = winner ? [winner.team, `${winner.saves} saves on ${winner.shotsAgainst}`, `${fmtGsax(winner.gsax)} GSAx`, ...extras].join("  ·  ") : ""
+  const line = winner ? [...statLine(winner), ...extras].join("  ·  ") : ""
 
   return new ImageResponse(
     (
@@ -63,7 +62,7 @@ export default async function NightImage({ params }: { params: Promise<{ date: s
               <div style={{ fontSize: 30, fontWeight: 800, color: "#eadfd5", letterSpacing: 3 }}>
                 {`GOALIE OF THE NIGHT · ${shortNight(date).toUpperCase()}`}
               </div>
-              <div style={{ fontSize: 88, fontWeight: 800, color: "#ffffff", letterSpacing: -3, lineHeight: 1 }}>{winner.name}</div>
+              <div style={{ fontSize: 88, fontWeight: 800, color: "#ffffff", letterSpacing: -3, lineHeight: 1 }}>{pickName(winner)}</div>
               <div style={{ fontSize: 34, fontWeight: 400, color: "#f3f1ee" }}>{line}</div>
             </div>
           </div>

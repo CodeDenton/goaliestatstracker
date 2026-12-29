@@ -145,6 +145,18 @@ export function rubricChips(rubric: RubricItem[]): { input: string; label: strin
   return chips
 }
 
+/** Who a pick is: their name, or their team when the NHL left the name out. */
+export const pickName = (pick: NightPick) => pick.name ?? pick.team ?? "Unknown goalie"
+
+/** "SJS", "29 saves on 29", "+3.1 GSAx", leaving out whatever the NHL didn't give. */
+export function statLine(pick: NightPick): string[] {
+  const parts: string[] = []
+  if (pick.team) parts.push(pick.team)
+  if (pick.saves != null && pick.shotsAgainst != null) parts.push(`${pick.saves} saves on ${pick.shotsAgainst}`)
+  parts.push(`${fmtGsax(pick.gsax)} GSAx`)
+  return parts
+}
+
 /** Points as a signed number: +2.10, -0.40. */
 export const fmtPoints = (points: number) => `${points > 0 ? "+" : ""}${points.toFixed(2)}`
 

@@ -6,8 +6,9 @@ import Breadcrumbs from "@/components/Breadcrumbs"
 import NightArchive from "@/components/night/NightArchive"
 import { NightRanking, RoughNight, SaveOfTheNightCard } from "@/components/night/NightExtras"
 import NightWinner from "@/components/night/NightWinner"
-import { fmtGsax } from "@/lib/gsax"
-import { allNights, fetchLatestNight, fetchNight, fetchNightArchive, neighbours, nightLabel, shortNight, type Night } from "@/lib/nights"
+import {
+  allNights, fetchLatestNight, fetchNight, fetchNightArchive, neighbours, nightLabel, pickName, shortNight, statLine, type Night,
+} from "@/lib/nights"
 import { preview } from "@/lib/site"
 
 type Props = { params: Promise<{ date: string }> }
@@ -17,9 +18,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const result = await fetchNight(date)
   const winner = result.kind === "night" ? result.night.winner : null
   if (!winner) return preview(`Goalie of the Night · CreaseVision`)
-  const title = `Goalie of the Night, ${shortNight(date)}: ${winner.name} · CreaseVision`
-  const description = `${winner.name} (${winner.team}) stopped ${winner.saves} of ${winner.shotsAgainst} shots, ${fmtGsax(winner.gsax)} GSAx.`
-  return preview(title, description, { url: `/night/${date}/opengraph-image`, alt: `${winner.name}, Goalie of the Night for ${shortNight(date)}` })
+  const who = pickName(winner)
+  const title = `Goalie of the Night, ${shortNight(date)}: ${who} · CreaseVision`
+  const description = `${who}: ${statLine(winner).join(", ")}.`
+  return preview(title, description, { url: `/night/${date}/opengraph-image`, alt: `${who}, Goalie of the Night for ${shortNight(date)}` })
 }
 
 // Rendered per visit, like game pages: a night read from the live feed changes once the import stores it, and a

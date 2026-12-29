@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import GoalieGrid from "@/components/GoalieGrid"
 import LiveStrip from "@/components/LiveStrip"
 import NightHomeCard from "@/components/night/NightHomeCard"
@@ -7,12 +8,17 @@ import { fetchLatestNight } from "@/lib/nights"
 import { fetchSeasonLabel } from "@/lib/season"
 
 const Home = async () => {
-  const [goalies, season, today, night] = await Promise.all([fetchGoalies(), fetchSeasonLabel(), fetchTodayOrNull(), fetchLatestNight()])
+  const [goalies, season] = await Promise.all([fetchGoalies(), fetchSeasonLabel()])
 
   return (
     <main className="min-h-screen bg-paper text-ink font-sans">
-      <LiveStrip today={today} />
-      <NightHomeCard night={night} />
+      {/* Extras that stream in after the list, so a slow answer (up to their 3s timeout) never holds it up. */}
+      <Suspense fallback={null}>
+        <LiveStripLoader />
+      </Suspense>
+      <Suspense fallback={null}>
+        <NightCardLoader />
+      </Suspense>
       <GoalieGrid goalies={goalies} season={season} />
 
       <footer className="border-t border-line py-5">
@@ -23,5 +29,8 @@ const Home = async () => {
     </main>
   )
 }
+
+const LiveStripLoader = async () => <LiveStrip today={await fetchTodayOrNull()} />
+const NightCardLoader = async () => <NightHomeCard night={await fetchLatestNight()} />
 
 export default Home
