@@ -83,14 +83,20 @@ public class NightService {
             throw new NightInProgressException("Not every game on " + date + " has finished yet.");
         }
 
-        Map<Long, GameDetail> stored = games.gamesOn(date).stream()
+        List<GameDetail> onDate = games.gamesOn(date);
+        Map<Long, GameDetail> stored = onDate.stream()
                 .filter(detail -> gameRows.existsByIdAndSourceUpdatedAtIsNotNull(detail.game().gameId()))
                 .collect(Collectors.toMap(detail -> detail.game().gameId(), Function.identity()));
         List<GameDetail> night = new ArrayList<>();
-        for (JsonNode game : scheduled) {
-            long id = game.path("id").asLong();
-            GameDetail detail = stored.get(id);
-            night.add(detail != null ? detail : fromFeed(id));
+        try {
+            for (JsonNode game : scheduled) {
+                long id = game.path("id").asLong();
+                GameDetail detail = stored.get(id);
+                night.add(detail != null ? detail : fromFeed(id));
+            }
+        } catch (NhlUnavailableException exception) {
+            // One finished game the NHL can't return: the same fallback as a missing schedule.
+            return unverified(date, onDate, exception);
         }
         boolean allStored = scheduled.stream().allMatch(game -> stored.containsKey(game.path("id").asLong()));
         Night result = NightScorer.score(date, allStored ? "stored" : "live", night);
@@ -108,13 +114,8 @@ public class NightService {
             try {
                 return night(day, askNhl);
             } catch (NhlUnavailableException down) {
-                // Stop asking the NHL, but give this same night a chance from its stored games before going back.
+                // night() already tried this night's stored games; nothing was there.
                 askNhl = false;
-                try {
-                    return night(day, false);
-                } catch (NotFoundException nothingStored) {
-                    // Try the night before.
-                }
             } catch (NotFoundException | NightInProgressException skipped) {
                 // An off day, or a night still being played: try the one before.
             }
@@ -142,7 +143,10 @@ public class NightService {
     // Without the NHL's schedule, the games already stored for the night are still worth showing, but nothing says
     // they're all of them, so the night is labelled "unverified" and not kept.
     private Night unverified(LocalDate date, RuntimeException ifNothingStored) {
-        List<GameDetail> stored = games.gamesOn(date);
+        return unverified(date, games.gamesOn(date), ifNothingStored);
+    }
+
+    private static Night unverified(LocalDate date, List<GameDetail> stored, RuntimeException ifNothingStored) {
         if (stored.isEmpty()) throw ifNothingStored;
         return NightScorer.score(date, "unverified", stored);
     }

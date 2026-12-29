@@ -2,6 +2,7 @@ package com.creasevision.api.night;
 
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.Year;
 
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.CacheControl;
@@ -53,6 +54,6 @@ public class NightController {
         if (!season.matches("\\d{8}")) return false;
         int start = Integer.parseInt(season.substring(0, 4));
         int end = Integer.parseInt(season.substring(4));
-        return end == start + 1 && start >= 1917 && start <= java.time.Year.now().getValue();
+        return end == start + 1 && start >= 1917 && start <= Year.now().getValue();
     }
 }
