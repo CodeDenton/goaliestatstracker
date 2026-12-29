@@ -104,11 +104,17 @@ public class NightService {
         LocalDate nhlToday = nhlToday();
         boolean askNhl = nhlToday != null;
         LocalDate day = askNhl ? nhlToday : LocalDate.now(ZoneId.of("America/New_York"));
-        for (int i = 0; i <= LOOK_BACK_DAYS; i++, day = day.minusDays(1)) {
+        for (int i = 0; i < LOOK_BACK_DAYS; i++, day = day.minusDays(1)) {
             try {
                 return night(day, askNhl);
             } catch (NhlUnavailableException down) {
+                // Stop asking the NHL, but give this same night a chance from its stored games before going back.
                 askNhl = false;
+                try {
+                    return night(day, false);
+                } catch (NotFoundException nothingStored) {
+                    // Try the night before.
+                }
             } catch (NotFoundException | NightInProgressException skipped) {
                 // An off day, or a night still being played: try the one before.
             }
@@ -117,7 +123,8 @@ public class NightService {
     }
 
     /** Every stored night of the season with its Goalie of the Night, newest first. Cleared on refresh. */
-    @Cacheable("season-nights")
+    // sync: right after a refresh clears it, one request loads the season and the rest wait for it.
+    @Cacheable(cacheNames = "season-nights", sync = true)
     public Archive season(String season) {
         Map<LocalDate, List<GameDetail>> byDate = new TreeMap<>(Comparator.reverseOrder());
         for (GameDetail detail : games.seasonGames(season)) {

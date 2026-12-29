@@ -43,7 +43,16 @@ public class NightController {
     @GetMapping
     public NightService.Archive season(@RequestParam(required = false) String season) {
         String chosen = season == null ? properties.getSeason() : season;
-        if (!chosen.matches("\\d{8}")) throw new IllegalArgumentException("season must look like 20262027.");
+        if (!isSeason(chosen)) throw new IllegalArgumentException("season must be a real season, like 20262027.");
         return nights.season(chosen);
+    }
+
+    // Each season asked for is cached until the next refresh, so only real ones are accepted: the first NHL season
+    // through next season, with the second year following the first. That keeps the cache to about a hundred entries.
+    static boolean isSeason(String season) {
+        if (!season.matches("\\d{8}")) return false;
+        int start = Integer.parseInt(season.substring(0, 4));
+        int end = Integer.parseInt(season.substring(4));
+        return end == start + 1 && start >= 1917 && start <= java.time.Year.now().getValue();
     }
 }

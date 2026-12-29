@@ -56,6 +56,8 @@ public final class NightScorer {
         Pick rough = scored.stream()
                 .filter(p -> p.shotsAgainst() != null && p.shotsAgainst() >= MIN_SHOTS_FOR_ROUGH_NIGHT)
                 .filter(p -> winner == null || p.goalieId() != winner.goalieId())
+                // Only someone who actually let in more than expected: a night where everyone played well has none.
+                .filter(p -> p.gsax() < 0)
                 .min(Comparator.comparingDouble(Pick::gsax))
                 .orElse(null);
         return new Night(date, source, winner, rough, saveOfTheNight(games), ranking,
