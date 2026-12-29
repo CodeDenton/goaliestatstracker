@@ -45,10 +45,8 @@ public class GsaxService {
     @Transactional(readOnly = true)
     public Map<Long, GoalieGsax> season(String season) {
         List<GoalieGameXg> rows = shots.expectedGoalsByGoalieAndGame(season, model.name());
-        double leagueXg = rows.stream().mapToDouble(GoalieGameXg::expectedGoals).sum();
-        long leagueGoals = rows.stream().mapToLong(GoalieGameXg::goals).sum();
-        if (leagueXg == 0) return Map.of();
-        double scale = leagueGoals / leagueXg;
+        if (rows.stream().mapToDouble(GoalieGameXg::expectedGoals).sum() == 0) return Map.of();
+        double scale = scaleOf(rows);
 
         List<Long> gameIds = rows.stream().map(GoalieGameXg::gameId).distinct().toList();
         Map<Long, LocalDate> gameDates = games.findAllById(gameIds).stream()
@@ -83,6 +81,22 @@ public class GsaxService {
                     seconds == 0 ? null : round(gsax * 3600 / seconds, 3), gameLines));
         });
         return result;
+    }
+
+    /**
+     * The factor that makes the league's expected goals match its actual goals this season, for scoring shots
+     * outside the stored season figures (live games) the same way. 1 before any shot is scored.
+     */
+    @Cacheable("gsax-scale")
+    @Transactional(readOnly = true)
+    public double scale(String season) {
+        return scaleOf(shots.expectedGoalsByGoalieAndGame(season, model.name()));
+    }
+
+    private static double scaleOf(List<GoalieGameXg> rows) {
+        double leagueXg = rows.stream().mapToDouble(GoalieGameXg::expectedGoals).sum();
+        long leagueGoals = rows.stream().mapToLong(GoalieGameXg::goals).sum();
+        return leagueXg == 0 ? 1 : leagueGoals / leagueXg;
     }
 
     private static double round(double value, int places) {

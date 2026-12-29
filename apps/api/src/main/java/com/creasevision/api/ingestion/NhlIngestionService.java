@@ -57,7 +57,7 @@ public class NhlIngestionService {
     }
 
     // Every cached API response is built from the data a refresh rewrites.
-    static final List<String> RESPONSE_CACHES = List.of("game-index", "goalie-compare", "goalie-gsax", "goalies");
+    static final List<String> RESPONSE_CACHES = List.of("game-index", "goalie-compare", "goalie-gsax", "gsax-scale", "goalies");
 
     public ImportResult refreshCurrentSeason() {
         if (!refreshRunning.compareAndSet(false, true)) {

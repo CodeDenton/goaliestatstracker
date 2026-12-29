@@ -57,6 +57,24 @@ class GsaxServiceTest {
     }
 
     @Test
+    void scaleIsTheFactorThatMakesLeagueExpectedGoalsMatchActualGoals() {
+        when(model.name()).thenReturn("xgb-test");
+        when(shots.expectedGoalsByGoalieAndGame("20262027", "xgb-test")).thenReturn(List.of(
+                new GoalieGameXg(1L, 100L, 30L, 3.0, 1L),
+                new GoalieGameXg(2L, 100L, 40L, 7.0, 7L)));
+
+        assertThat(service.scale("20262027")).isCloseTo(0.8, within(1e-12));
+    }
+
+    @Test
+    void scaleIsOneBeforeAnyShotIsScored() {
+        when(model.name()).thenReturn("xgb-test");
+        when(shots.expectedGoalsByGoalieAndGame("20262027", "xgb-test")).thenReturn(List.of());
+
+        assertThat(service.scale("20262027")).isEqualTo(1.0);
+    }
+
+    @Test
     void returnsNothingBeforeAnyShotIsScored() {
         when(model.name()).thenReturn("xgb-test");
         when(shots.expectedGoalsByGoalieAndGame("20262027", "xgb-test")).thenReturn(List.of());
