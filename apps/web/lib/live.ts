@@ -37,14 +37,17 @@ export async function fetchLiveGame(gameId: string): Promise<LiveGame | null> {
   return { ...live, game: withFullNames(live.game) }
 }
 
+// Today's games are extras on pages that work without them, so a slow answer is dropped rather than waited for.
+const TODAY_TIMEOUT_MS = 3000
+
 export async function fetchToday(): Promise<Today> {
-  const res = await fetch(api("/api/live/today"), LIVE)
+  const res = await fetch(api("/api/live/today"), { ...LIVE, signal: AbortSignal.timeout(TODAY_TIMEOUT_MS) })
   if (!res.ok) throw new Error(`Today API failed with ${res.status}`)
   const today: Today = await res.json()
   return { ...today, games: today.games.map(({ game, live }) => ({ game: withFullNames(game), live })) }
 }
 
-/** Today's games, or null when the live API can't be reached: the sections that use it just stay hidden. */
+/** Today's games, or null when the live API fails or is slow: the sections that use it just stay hidden. */
 export async function fetchTodayOrNull(): Promise<Today | null> {
   try {
     return await fetchToday()
@@ -78,6 +81,19 @@ export function bestLiveGoalie(game: GameSummary): { goalie: GoalieLine; team: T
     }
   }
   return best
+}
+
+/**
+ * The cards for Tonight. A finished game the nightly import has already stored shows its stored card, which
+ * has the goalies; the live feed leaves them off finished games. `live` is null for those.
+ */
+export function tonightCards(games: TodayGame[], stored: GameSummary[]): { game: GameSummary; live: LiveState | null }[] {
+  const byId = new Map(stored.map((g) => [g.gameId, g]))
+  return games.map(({ game, live }) => {
+    const finished = hasStarted(live.gameState) && !isInProgress(live.gameState)
+    const kept = finished ? byId.get(game.gameId) : undefined
+    return kept ? { game: kept, live: null } : { game, live }
+  })
 }
 
 const REGULATION_PERIOD = 20 * 60

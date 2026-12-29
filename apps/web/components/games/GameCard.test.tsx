@@ -33,6 +33,12 @@ describe("GameCard", () => {
     expect(screen.getByText("Goalies")).toBeTruthy()
   })
 
+  it("reads the abbreviation to screen readers when a name is missing", () => {
+    const game = gameSummary({ away: teamSide({ abbreviation: "UTA", name: null, score: 1 }), home: teamSide({ abbreviation: "VAN", name: null, score: 2 }) })
+    render(<GameCard game={game} />)
+    expect(screen.getByRole("link").getAttribute("aria-label")).toBe("UTA 1 at VAN 2, open shot maps")
+  })
+
   it("marks a finished game from the live feed as final", () => {
     render(<GameCard game={gameSummary({ gameState: "OFF", lastPeriodType: "SO" })} live={liveState({ gameState: "OFF" })} />)
     expect(screen.getByText("Final · SO")).toBeTruthy()

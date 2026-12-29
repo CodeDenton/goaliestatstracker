@@ -49,9 +49,11 @@ const GameCard = ({ game, live = null, showDate = false }: { game: GameSummary; 
   const playing = live != null && isInProgress(live.gameState)
   const awayAhead = (game.away.score ?? 0) > (game.home.score ?? 0)
   const homeAhead = (game.home.score ?? 0) > (game.away.score ?? 0)
+  const away = game.away.name ?? game.away.abbreviation
+  const home = game.home.name ?? game.home.abbreviation
   const label = !started
-    ? `${game.away.name} at ${game.home.name}, upcoming, see both teams' goalies`
-    : `${game.away.name} ${game.away.score} at ${game.home.name} ${game.home.score}${playing ? ", live" : ""}, open shot maps`
+    ? `${away} at ${home}, upcoming, see both teams' goalies`
+    : `${away} ${game.away.score} at ${home} ${game.home.score}${playing ? ", live" : ""}, open shot maps`
   return (
     <Link
       href={`/games/${game.gameId}`}

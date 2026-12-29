@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { HIGH_DANGER_XG } from "./danger"
-import { bestLiveGoalie, fetchTodayOrNull, firstShotFaced, gameSeconds, hasStarted, highDanger, isInProgress, liveClock, saveOfGame, scaleFor, withFullNames, xgTimeline } from "./live"
+import { bestLiveGoalie, fetchTodayOrNull, firstShotFaced, gameSeconds, hasStarted, highDanger, isInProgress, liveClock, saveOfGame, scaleFor, tonightCards, withFullNames, xgTimeline } from "./live"
 import { gameSummary, goalieLine, liveState, shot, teamSide } from "./test-fixtures"
 
 // Goalie 1 plays for the away team, goalie 2 for the home team.
@@ -139,13 +139,43 @@ it("gives live games the full team names stored games use", () => {
 })
 
 describe("fetchTodayOrNull", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
   it("is null when the live API is down, so its sections just stay hidden", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
     vi.stubGlobal("fetch", vi.fn(async () => new Response("{}", { status: 503 })))
     expect(await fetchTodayOrNull()).toBeNull()
     vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("fetch failed") }))
     expect(await fetchTodayOrNull()).toBeNull()
-    vi.unstubAllGlobals()
-    vi.restoreAllMocks()
+  })
+
+  it("gives up on a slow answer instead of holding up the page", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    const fetch = vi.fn(async (_: unknown, init?: RequestInit) => {
+      expect(init?.signal).toBeInstanceOf(AbortSignal)
+      throw new DOMException("The operation timed out.", "TimeoutError")
+    })
+    vi.stubGlobal("fetch", fetch)
+    expect(await fetchTodayOrNull()).toBeNull()
+    expect(fetch).toHaveBeenCalledOnce()
+  })
+})
+
+describe("tonightCards", () => {
+  const stored = gameSummary({ gameId: 1, away: teamSide({ goalies: [goalieLine({ name: "Thatcher Demko" })] }) })
+  const fromFeed = gameSummary({ gameId: 1 })
+
+  it("shows a finished game's stored card, which has its goalies", () => {
+    expect(tonightCards([{ game: fromFeed, live: liveState({ gameState: "OFF" }) }], [stored])).toEqual([{ game: stored, live: null }])
+  })
+
+  it("keeps the live card for games being played or not yet stored", () => {
+    const live = liveState()
+    expect(tonightCards([{ game: fromFeed, live }], [stored])).toEqual([{ game: fromFeed, live }])
+    const final = liveState({ gameState: "FINAL" })
+    expect(tonightCards([{ game: fromFeed, live: final }], [])).toEqual([{ game: fromFeed, live: final }])
   })
 })

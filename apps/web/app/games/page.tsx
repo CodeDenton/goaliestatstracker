@@ -1,8 +1,8 @@
 import type { Metadata } from "next"
 import Link from "next/link"
 import GameCard from "@/components/games/GameCard"
-import LiveRefresher, { LIVE_REFRESH_MS } from "@/components/games/LiveRefresher"
-import { fetchTodayOrNull, isInProgress } from "@/lib/live"
+import LiveRefresher, { LIVE_REFRESH_MS, PRE_GAME_REFRESH_MS } from "@/components/games/LiveRefresher"
+import { fetchTodayOrNull, hasStarted, isInProgress, tonightCards } from "@/lib/live"
 import { seasonLabel } from "@/lib/season"
 import { preview } from "@/lib/site"
 import TeamFilter from "@/components/games/TeamFilter"
@@ -19,8 +19,11 @@ export default async function GamesPage({ searchParams }: Props) {
   // Today's games lead the first page only. If the live feed is down the section is simply left out.
   const [data, today] = await Promise.all([fetchGames(page, team), page === 0 ? fetchTodayOrNull() : null])
   const season = seasonLabel(data.season)
-  const tonight = (today?.games ?? []).filter(({ game }) => !team || game.away.abbreviation === team || game.home.abbreviation === team)
-  const anyLive = tonight.some(({ live }) => isInProgress(live.gameState))
+  const todays = (today?.games ?? []).filter(({ game }) => !team || game.away.abbreviation === team || game.home.abbreviation === team)
+  const tonight = tonightCards(todays, data.rows)
+  // Every 30 seconds while a game is on; every minute before puck drop, so the cards go live by themselves.
+  const refreshEvery = todays.some(({ live }) => isInProgress(live.gameState)) ? LIVE_REFRESH_MS
+    : todays.some(({ live }) => !hasStarted(live.gameState)) ? PRE_GAME_REFRESH_MS : null
 
   // A game stored overnight can still be on the NHL's "today" for a while: show it once, in Tonight.
   const tonightIds = new Set(tonight.map(({ game }) => game.gameId))
@@ -43,7 +46,7 @@ export default async function GamesPage({ searchParams }: Props) {
         <TeamFilter team={team} />
       </div>
 
-      <LiveRefresher every={anyLive ? LIVE_REFRESH_MS : null} />
+      <LiveRefresher every={refreshEvery} />
 
       {tonight.length > 0 && (
         <section aria-label="Tonight" className="flex flex-col gap-3.5">
