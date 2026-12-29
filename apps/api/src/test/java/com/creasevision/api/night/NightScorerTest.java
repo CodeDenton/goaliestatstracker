@@ -97,6 +97,16 @@ class NightScorerTest {
     }
 
     @Test
+    void aQuietNightStillHasAWinnerWhenNobodyFacedTwentyShots() {
+        Night night = NightScorer.score(NIGHT, "stored", List.of(
+                game(10, team("LAK", 1, goalie(1, "W", 15, 0, 0.6, 0.6)), team("VAN", 0, goalie(2, "L", 18, 1, 1.2, 0.2)),
+                        concat(saves(1, 15, 0.04), saves(2, 17, 0.06), List.of(shot(2, 0.1, true))))));
+
+        assertThat(night.winner().goalieId()).isEqualTo(1L);
+        assertThat(night.ranking()).extracting(Pick::goalieId).containsExactly(1L, 2L);
+    }
+
+    @Test
     void theRoughNightIsTheLowestGsaxWithTenShotsAndNeverTheWinner() {
         Night night = NightScorer.score(NIGHT, "stored", List.of(
                 game(10, team("LAK", 5, goalie(1, "W", 25, 1, 2.0, 1.0)), team("VAN", 1,

@@ -19,7 +19,10 @@ import com.creasevision.api.service.GameService.TeamSide;
  * site can show what decided it. New inputs (rebound control and the like) are new entries in {@link #inputs}.
  */
 public final class NightScorer {
-    /** Fewer shots than this and a goalie can't win: a short relief stint shouldn't top a full game. */
+    /**
+     * Fewer shots than this and a goalie can't win while anyone else reached it: a short relief stint shouldn't top a
+     * full game. On a night when nobody reaches it, everyone who played is ranked, so every night has a winner.
+     */
     static final int MIN_SHOTS_TO_WIN = 20;
     /** The rough night needs fewer, so a goalie pulled early still counts. */
     static final int MIN_SHOTS_FOR_ROUGH_NIGHT = 10;
@@ -42,11 +45,13 @@ public final class NightScorer {
             addSide(scored, game, game.away(), game.home(), detail.shots());
             addSide(scored, game, game.home(), game.away(), detail.shots());
         }
+        Comparator<Pick> best = Comparator.comparingDouble(Pick::score).reversed()
+                .thenComparing(Comparator.comparingDouble(Pick::gsax).reversed());
         List<Pick> ranking = scored.stream()
                 .filter(p -> p.shotsAgainst() != null && p.shotsAgainst() >= MIN_SHOTS_TO_WIN)
-                .sorted(Comparator.comparingDouble(Pick::score).reversed()
-                        .thenComparing(Comparator.comparingDouble(Pick::gsax).reversed()))
+                .sorted(best)
                 .toList();
+        if (ranking.isEmpty()) ranking = scored.stream().sorted(best).toList();
         Pick winner = ranking.isEmpty() ? null : ranking.getFirst();
         Pick rough = scored.stream()
                 .filter(p -> p.shotsAgainst() != null && p.shotsAgainst() >= MIN_SHOTS_FOR_ROUGH_NIGHT)
@@ -150,7 +155,8 @@ public final class NightScorer {
 
     /**
      * A finished night. source is "stored" once every game is imported, "live" when read from the NHL's feed
-     * before that. ranking lists every goalie who could win, best first; winner is its first entry.
+     * before that. ranking lists every goalie who could win, best first; winner is its first entry, and is null only
+     * when no goalie's shots were scored.
      */
     public record Night(LocalDate date, String source, Pick winner, Pick roughNight, SaveOfTheNight saveOfTheNight,
             List<Pick> ranking, List<GameSummary> games) { }
