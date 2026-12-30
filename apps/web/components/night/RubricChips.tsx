@@ -12,10 +12,10 @@ const RubricChips = ({ rubric, limit, points = true }: { rubric: RubricItem[]; l
       {chips.map((chip) => (
         <li
           key={chip.input}
-          className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-1 text-[13px] text-ink-soft"
+          className="inline-flex items-center gap-2 rounded-full bg-paper px-3 py-1 text-[13px] text-ink-soft"
         >
           <span className="font-medium text-ink">{chip.label}</span>
-          {points && <span className="font-mono text-xs text-muted">{fmtPoints(chip.points)}</span>}
+          {points && <span className="text-xs tabular-nums text-muted">{fmtPoints(chip.points)}</span>}
         </li>
       ))}
     </ul>
