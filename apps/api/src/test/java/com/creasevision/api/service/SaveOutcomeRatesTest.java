@@ -6,7 +6,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.creasevision.api.repository.SaveRow;
+import com.creasevision.api.repository.SeasonShot;
 import com.creasevision.api.service.SaveOutcomeRates.Counts;
 import com.creasevision.api.service.SaveOutcomeRates.Rates;
 
@@ -23,17 +23,25 @@ class SaveOutcomeRatesTest {
     @Test
     void theBucketsAddUpToTheLeague() {
         Rates rates = Rates.of(List.of(
-                new SaveRow("wrist", 80, 0, 89, "1551", "REBOUND"),
-                new SaveRow("wrist", 82, 3, 89, "1551", "FROZEN"),
-                new SaveRow("wrist", 81, -2, 89, "1551", "PLAY_ON"),
-                new SaveRow("slap", 30, 10, 89, "1551", "FROZEN"),
-                new SaveRow("slap", 32, -8, 89, "1551", "FROZEN")));
+                save("wrist", 80, "REBOUND", true),
+                save("wrist", 82, "FROZEN", false),
+                save("wrist", 81, "PLAY_ON", false),
+                save("slap", 30, "FROZEN", false),
+                save("slap", 32, "FROZEN", false),
+                // Left out: a goal, and a save imported before outcomes were recorded.
+                new SeasonShot(1L, 1L, 1, "01:00", 9, "GOAL", "wrist", 80, 0, 89, "1551", null, null),
+                save("wrist", 80, null, false)));
 
-        assertThat(rates.league()).isEqualTo(new Counts(5, 1, 3));
+        assertThat(rates.league()).isEqualTo(new Counts(5, 1, 1, 3));
         assertThat(rates.buckets().values().stream().mapToLong(Counts::saves).sum()).isEqualTo(5);
         assertThat(rates.forBucket("wrist|0-15|EV").reboundRate()).isEqualTo(1.0 / 3);
         assertThat(rates.forBucket("slap|45+|EV").freezeRate()).isEqualTo(1.0);
+        assertThat(rates.reboundGoalRate()).isEqualTo(1.0);
         // A kind of shot nobody has saved yet falls back to the league rate.
         assertThat(rates.forBucket("bat|0-15|EV")).isEqualTo(rates.league());
+    }
+
+    static SeasonShot save(String type, int x, String afterSave, boolean reboundGoal) {
+        return new SeasonShot(1L, 1L, 1, "01:00", 1, "SAVE", type, x, 0, 89, "1551", afterSave, reboundGoal);
     }
 }

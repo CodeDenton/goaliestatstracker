@@ -15,6 +15,8 @@ const COLUMNS: { metric: Metric; header: string; title?: string }[] = [
   { metric: metricById("highSv"), header: "HD Sv%", title: "High-danger save percentage" },
   { metric: metricById("midSv"), header: "Mid Sv%", title: "Mid-range save percentage" },
   { metric: metricById("longSv"), header: "Long Sv%", title: "Long-range save percentage" },
+  { metric: metricById("reboundGoals"), header: "Reb GS", title: "Goals saved by rebound control" },
+  { metric: metricById("freezesAbove"), header: "Frz +/-", title: "Freezes above expected per 100 saves" },
   { metric: metricById("shots"), header: "Shots", title: "Shots faced" },
   { metric: metricById("saves"), header: "Saves" },
   { metric: metricById("winPct"), header: "Win %", title: "Wins as a share of decisions" },

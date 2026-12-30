@@ -7,6 +7,8 @@ import GsaxTrend from "@/components/GsaxTrend"
 import GoalieAvatar from "@/components/games/GoalieAvatar"
 import GameLog from "@/components/goalie/GameLog"
 import NightBadge from "@/components/goalie/NightBadge"
+import RankMeter from "@/components/goalie/RankMeter"
+import ReboundSection from "@/components/goalie/ReboundSection"
 import ZoneSection from "@/components/goalie/ZoneSection"
 import { NHL_TEAMS, formatPct } from "@/lib/games"
 import { fmtGsax } from "@/lib/gsax"
@@ -228,6 +230,13 @@ export default async function GoaliePage({ params }: Props) {
       </Section>
       )}
 
+      {goalie.reboundControl && goalie.reboundControl.saves > 0 && (
+        <Section title="Rebound control"
+          blurb="What his saves lead to. A freeze stops play; a rebound gives the shooters a second chance. Each is compared with the league on the same kinds of shots.">
+          <ReboundSection stats={goalie.reboundControl} firstName={player.firstName.default} />
+        </Section>
+      )}
+
       {/* GSAx */}
       {gsax && gsax.games.length >= 2 && (
         <Section
@@ -261,22 +270,6 @@ const Stat = ({ label, value, context, children }: {
     <div className="mt-auto pt-4">{children}</div>
   </div>
 )
-
-/** Where the goalie sits among qualified goalies: a full bar is first in the league. */
-const RankMeter = ({ rank }: { rank: { rank: number; of: number } | null }) => {
-  if (!rank) return <p className="text-[11px] text-faint">Not ranked</p>
-  const share = rank.of > 1 ? (rank.of - rank.rank) / (rank.of - 1) : 1
-  return (
-    <div>
-      <div className="h-1.5 rounded-full bg-line-soft">
-        <div className="h-full rounded-full" style={{ width: `${Math.max(share * 100, 4)}%`, background: divergingFill(share) }} />
-      </div>
-      <p className="mt-1.5 text-[11px] text-muted tabular-nums">
-        <span className="font-semibold text-ink">{ordinal(rank.rank)}</span> of {rank.of} qualified
-      </p>
-    </div>
-  )
-}
 
 const SplitBar = ({ parts }: { parts: { value: number; color: string }[] }) => {
   const total = parts.reduce((sum, p) => sum + p.value, 0)

@@ -21,6 +21,7 @@ public class GoalieService {
 
     private final GoalieRepository goalieRepository;
     private final GsaxService gsaxService;
+    private final ReboundControlService reboundControl;
     private final NhlImportProperties properties;
 
     /** Every goalie who has played this season. Cached until the next refresh (NhlIngestionService). */
@@ -29,17 +30,19 @@ public class GoalieService {
     @Transactional(readOnly = true)
     public List<GoalieDTO> getAllGoalies() {
         Map<Long, GsaxService.GoalieGsax> gsax = gsaxService.season(properties.getSeason());
+        Map<Long, ReboundControlService.ReboundControl> rebounds = reboundControl.season(properties.getSeason());
         return goalieRepository.findAll()
                 .stream()
                 .filter(goalie -> hasPlayed(goalie, gsax))
-                .map(goalie -> withGsax(GoalieDTO.fromEntity(goalie), gsax))
+                .map(goalie -> withSeason(GoalieDTO.fromEntity(goalie), gsax, rebounds))
                 .toList(); // unmodifiable: every request shares this cached list
     }
 
     @Transactional(readOnly = true)
     public GoalieDTO getGoalieById(Long id) {
         return goalieRepository.findById(id)
-                .map(goalie -> withGsax(GoalieDTO.fromEntity(goalie), gsaxService.season(properties.getSeason())))
+                .map(goalie -> withSeason(GoalieDTO.fromEntity(goalie), gsaxService.season(properties.getSeason()),
+                        reboundControl.season(properties.getSeason())))
                 .orElseThrow(() -> new RuntimeException("Goalie not found with id: " + id));
     }
 
@@ -49,8 +52,10 @@ public class GoalieService {
         return Objects.requireNonNullElse(goalie.getGamesPlayed(), 0) > 0 || gsax.containsKey(goalie.getId());
     }
 
-    private static GoalieDTO withGsax(GoalieDTO dto, Map<Long, GsaxService.GoalieGsax> gsax) {
+    private static GoalieDTO withSeason(GoalieDTO dto, Map<Long, GsaxService.GoalieGsax> gsax,
+            Map<Long, ReboundControlService.ReboundControl> rebounds) {
         dto.setGsax(gsax.get(dto.getPlayer().getId()));
+        dto.setReboundControl(rebounds.get(dto.getPlayer().getId()));
         return dto;
     }
 }

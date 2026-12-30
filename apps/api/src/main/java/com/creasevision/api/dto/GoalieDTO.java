@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 
 import com.creasevision.api.model.Goalie;
 import com.creasevision.api.service.GsaxService;
+import com.creasevision.api.service.ReboundControlService;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import lombok.Data;
@@ -17,6 +18,8 @@ public class GoalieDTO {
     private List<ShotDetailDTO> shotLocationDetails;
     // Goals saved above expected this season; null until the goalie has shots scored by the xG model.
     private GsaxService.GoalieGsax gsax;
+    // Freezes and rebounds against expected, and the first shot of each game; null until the goalie has a stored shot.
+    private ReboundControlService.ReboundControl reboundControl;
 
     @Data
     public static class PlayerDTO {
