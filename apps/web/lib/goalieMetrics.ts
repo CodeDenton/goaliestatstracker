@@ -1,14 +1,14 @@
 // What the goalie list can be sorted and filtered by.
 
 import { fmtGsax } from "@/lib/gsax"
-import { locationSummary, shotsFaced, type GoalieStats, type LocationCode } from "@/lib/goalies"
+import { freezesAbove, locationSummary, signed as signedNumber, shotsFaced, type GoalieStats, type LocationCode } from "@/lib/goalies"
 
 export type Metric = {
   id: string
   label: string
   /** Short name for the card and the sort menu. */
   short: string
-  group: "Goaltending" | "Shot danger" | "Workload" | "Record"
+  group: "Goaltending" | "Shot danger" | "Rebound control" | "Workload" | "Record"
   /** Whether a bigger number is the better one; sorting starts best first. */
   higherIsBetter: boolean
   value: (g: GoalieStats) => number | null
@@ -17,6 +17,7 @@ export type Metric = {
 
 const sv = (v: number) => (v >= 1 ? "1.000" : v.toFixed(3).substring(1))
 const whole = (v: number) => String(Math.round(v))
+const signed = (places: number) => (v: number) => signedNumber(v, places)
 
 const dangerSv = (code: LocationCode) => (g: GoalieStats) => {
   const row = locationSummary(g, code)
@@ -49,6 +50,16 @@ export const METRICS: Metric[] = [
   { id: "highSv", label: "High-danger save %", short: "HD Sv%", group: "Shot danger", higherIsBetter: true, value: dangerSv("high"), format: sv },
   { id: "midSv", label: "Mid-range save %", short: "Mid Sv%", group: "Shot danger", higherIsBetter: true, value: dangerSv("mid"), format: sv },
   { id: "longSv", label: "Long-range save %", short: "Long Sv%", group: "Shot danger", higherIsBetter: true, value: dangerSv("long"), format: sv },
+  {
+    id: "reboundGoals", label: "Goals saved by rebound control", short: "Rebound GS", group: "Rebound control", higherIsBetter: true,
+    value: (g) => g.reboundControl?.goalsSaved ?? null, format: signed(1),
+  },
+  {
+    id: "freezesAbove", label: "Freezes above expected (per 100 saves)", short: "Freezes +/-", group: "Rebound control",
+    higherIsBetter: true, format: signed(1),
+    // Unranked goalies sort last, as on their profiles: six saves can't put a call-up at the top.
+    value: (g) => (g.reboundControl && g.reboundControl.saves >= g.reboundControl.minSaves ? freezesAbove(g.reboundControl) : null),
+  },
   {
     id: "shots", label: "Shots faced", short: "Shots", group: "Workload", higherIsBetter: true,
     value: (g) => shotsFaced(g) || null, format: whole,

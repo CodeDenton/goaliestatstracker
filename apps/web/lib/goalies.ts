@@ -43,7 +43,46 @@ export type GoalieStats = {
     gsaxPer60: number | null
     games: (GameGsax & { expectedGoalsAgainst: number })[]
   } | null
+  /** Absent from older API responses; null until the goalie has a stored shot. */
+  reboundControl?: ReboundControl | null
 }
+
+/**
+ * Freezes and rebounds per 100 saves against the league on the same shots (ReboundControlService in the API).
+ * The rates are null until a save has an outcome; the ranks are null under `minSaves` saves.
+ */
+export type ReboundControl = {
+  saves: number
+  freezes: number
+  rebounds: number
+  freezesPer100: number | null
+  expectedFreezesPer100: number | null
+  reboundsPer100: number | null
+  expectedReboundsPer100: number | null
+  /** Expected rebounds minus actual, from exact counts. */
+  reboundsPrevented: number | null
+  goalsSaved: number | null
+  freezeRank: number | null
+  reboundRank: number | null
+  rankedGoalies: number
+  minSaves: number
+  firstShots: number
+  firstShotGoals: number
+}
+
+/** A signed number that never reads "+0.0": the sign comes from the rounded value. */
+export const signed = (v: number, places = 1) => {
+  const text = Math.abs(v).toFixed(places)
+  return Number(text) === 0 ? text : `${v > 0 ? "+" : "−"}${text}`
+}
+
+/** Freezes above expected per 100 saves: positive means more than the league would on the same shots. */
+export const freezesAbove = (r: ReboundControl | null | undefined) =>
+  r?.freezesPer100 == null || r.expectedFreezesPer100 == null ? null : r.freezesPer100 - r.expectedFreezesPer100
+
+/** Rebounds allowed below expected per 100 saves: positive means fewer second chances than the league allows. */
+export const reboundsPrevented = (r: ReboundControl | null | undefined) =>
+  r?.reboundsPer100 == null || r.expectedReboundsPer100 == null ? null : r.expectedReboundsPer100 - r.reboundsPer100
 
 export type GameLogRow = {
   gameId: number
