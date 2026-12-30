@@ -15,15 +15,15 @@ const About = () => (
       </aside>
 
       <div className="flex min-w-0 flex-col gap-16">
-        {GROUPS.map((group, index) => (
+        {GROUPS.map((group) => (
           <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className="scroll-mt-24">
-            <SectionHeading index={index} id={group.id} title={group.title}>{group.intro}</SectionHeading>
+            <SectionHeading id={group.id} title={group.title}>{group.intro}</SectionHeading>
             {VISUALS[group.id]}
-            {/* A spec sheet: one ruled row per stat, its short code on the left. */}
-            <dl className="mt-8 border-t border-ink/80">
+            {/* A spec sheet: one row per stat, its short code on the left. */}
+            <dl className="mt-6">
               {group.stats.map((stat) => (
                 <div key={stat.id} id={stat.id}
-                  className="reveal group/stat grid scroll-mt-24 grid-cols-1 gap-x-8 gap-y-3 border-b border-line py-6 md:grid-cols-[150px_1fr]">
+                  className="reveal group/stat grid scroll-mt-24 grid-cols-1 gap-x-8 gap-y-3 py-6 md:grid-cols-[150px_1fr]">
                   <dt>
                     <span className="block font-mono text-3xl font-semibold tracking-tight text-line-strong transition-colors group-hover/stat:text-cocoa md:text-4xl">
                       {stat.abbr}
@@ -38,13 +38,8 @@ const About = () => (
                       </p>
                     )}
                     {stat.how.length > 0 && (
-                      <ul className="mt-3 flex flex-col gap-1 text-sm text-muted">
-                        {stat.how.map((line) => (
-                          <li key={line} className="flex gap-3">
-                            <span aria-hidden="true" className="text-line-strong">—</span>
-                            <span>{line}</span>
-                          </li>
-                        ))}
+                      <ul className="mt-3 flex flex-col gap-1.5 text-sm text-muted">
+                        {stat.how.map((line) => <li key={line}>{line}</li>)}
                       </ul>
                     )}
                   </dd>
@@ -55,12 +50,12 @@ const About = () => (
         ))}
 
         <section id={NOT_USED.id} aria-labelledby={`${NOT_USED.id}-title`} className="scroll-mt-24">
-          <SectionHeading index={GROUPS.length} id={NOT_USED.id} title={NOT_USED.title}>
+          <SectionHeading id={NOT_USED.id} title={NOT_USED.title}>
             Checked on 2026-27 data by comparing each goalie&apos;s odd and even games. None of these repeat, so none describe the goalie.
           </SectionHeading>
-          <ul className="mt-8 border-t border-ink/80">
+          <ul className="mt-6">
             {DROPPED.map(({ name, detail, why }) => (
-              <li key={name} className="reveal grid grid-cols-1 gap-x-8 gap-y-1 border-b border-line py-4 md:grid-cols-[220px_1fr]">
+              <li key={name} className="reveal grid grid-cols-1 gap-x-8 gap-y-1 py-3 md:grid-cols-[220px_1fr]">
                 <div>
                   <span className="font-semibold text-faint line-through decoration-cocoa/60 decoration-2">{name}</span>
                   <span className="block text-xs text-faint">{detail}</span>
@@ -92,11 +87,10 @@ const About = () => (
   </main>
 )
 
-/** The numbered heading each section starts with; its h2 id is what the section's aria-labelledby names. */
-const SectionHeading = ({ index, id, title, children }: { index: number; id: string; title: string; children: ReactNode }) => (
+/** The heading each section starts with; its h2 id is what the section's aria-labelledby names. */
+const SectionHeading = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => (
   <>
-    <p className="text-xs font-semibold tabular-nums text-faint">{String(index + 1).padStart(2, "0")}</p>
-    <h2 id={`${id}-title`} className="mt-1 text-2xl font-bold tracking-tight text-ink md:text-3xl">{title}</h2>
+    <h2 id={`${id}-title`} className="text-2xl font-bold tracking-tight text-ink md:text-3xl">{title}</h2>
     <p className="mt-2 max-w-2xl text-ink-soft">{children}</p>
   </>
 )
