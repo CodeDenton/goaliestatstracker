@@ -7,7 +7,7 @@ describe("About", () => {
 
   it("gives every stat a unique anchor", () => {
     const { container } = render(<About />)
-    expect(container.querySelectorAll("article[id]")).toHaveLength(new Set(GROUPS.flatMap((g) => g.stats.map((s) => s.id))).size)
+    expect(container.querySelectorAll("dl > div[id]")).toHaveLength(new Set(GROUPS.flatMap((g) => g.stats.map((s) => s.id))).size)
   })
 
   it("lists what was tested and left out, and offers only email", () => {

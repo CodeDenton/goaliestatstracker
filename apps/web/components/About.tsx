@@ -19,24 +19,38 @@ const About = () => (
           <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className="scroll-mt-24">
             <SectionHeading index={index} id={group.id} title={group.title}>{group.intro}</SectionHeading>
             {VISUALS[group.id]}
-            {/* Two flowing columns, so a short card stacks under another instead of sitting beside a tall one. */}
-            <div className={`mt-6 gap-4 ${group.stats.length > 1 ? "md:columns-2" : ""}`}>
+            {/* A spec sheet: one ruled row per stat, its short code on the left. */}
+            <dl className="mt-8 border-t border-ink/80">
               {group.stats.map((stat) => (
-                <article key={stat.id} id={stat.id}
-                  className="reveal mb-4 break-inside-avoid scroll-mt-24 rounded-2xl border border-line bg-card p-5 transition-shadow hover:shadow-[0_6px_24px_-12px_rgba(62,39,21,0.35)]">
-                  <h3 className="text-base font-semibold text-ink">{stat.name}</h3>
-                  <p className="mt-1 text-sm text-ink-soft">{stat.tracks}</p>
-                  <ul className="mt-3 flex flex-col gap-1.5 border-t border-line-soft pt-3 text-sm text-muted">
-                    {stat.how.map((line) => (
-                      <li key={line} className="flex gap-2.5">
-                        <span aria-hidden="true" className="mt-[7px] size-1.5 shrink-0 rounded-full bg-line-strong" />
-                        <span>{line}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </article>
+                <div key={stat.id} id={stat.id}
+                  className="reveal group/stat grid scroll-mt-24 grid-cols-1 gap-x-8 gap-y-3 border-b border-line py-6 md:grid-cols-[150px_1fr]">
+                  <dt>
+                    <span className="block font-mono text-3xl font-semibold tracking-tight text-line-strong transition-colors group-hover/stat:text-cocoa md:text-4xl">
+                      {stat.abbr}
+                    </span>
+                    <span className="mt-1 block text-[11px] font-semibold uppercase tracking-widest text-muted">{stat.name}</span>
+                  </dt>
+                  <dd className="min-w-0">
+                    <p className="text-lg leading-snug text-ink">{stat.tracks}</p>
+                    {"formula" in stat && (
+                      <p className="mt-3 inline-block border-l-2 border-cocoa bg-sand/50 px-3 py-1.5 font-mono text-[13px] text-cocoa-dark">
+                        {stat.formula}
+                      </p>
+                    )}
+                    {stat.how.length > 0 && (
+                      <ul className="mt-3 flex flex-col gap-1 text-sm text-muted">
+                        {stat.how.map((line) => (
+                          <li key={line} className="flex gap-3">
+                            <span aria-hidden="true" className="text-line-strong">—</span>
+                            <span>{line}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </dd>
+                </div>
               ))}
-            </div>
+            </dl>
           </section>
         ))}
 
@@ -44,18 +58,17 @@ const About = () => (
           <SectionHeading index={GROUPS.length} id={NOT_USED.id} title={NOT_USED.title}>
             Checked on 2026-27 data by comparing each goalie&apos;s odd and even games. None of these repeat, so none describe the goalie.
           </SectionHeading>
-          <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="mt-8 border-t border-ink/80">
             {DROPPED.map(({ name, detail, why }) => (
-              <div key={name} className="reveal rounded-2xl border border-dashed border-line-strong bg-paper p-4">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="font-semibold text-ink">{name}</h3>
-                  <span className="rounded-full bg-sand px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cocoa">Not used</span>
+              <li key={name} className="reveal grid grid-cols-1 gap-x-8 gap-y-1 border-b border-line py-4 md:grid-cols-[220px_1fr]">
+                <div>
+                  <span className="font-semibold text-faint line-through decoration-cocoa/60 decoration-2">{name}</span>
+                  <span className="block text-xs text-faint">{detail}</span>
                 </div>
-                <p className="mt-0.5 text-xs text-faint">{detail}</p>
-                <p className="mt-2 text-sm text-muted">{why}</p>
-              </div>
+                <p className="text-sm text-ink-soft">{why}</p>
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
         <section id={BUILT_BY.id} aria-labelledby={`${BUILT_BY.id}-title`}
@@ -124,9 +137,9 @@ const Hero = () => (
 const pct = (share: number, places = 0) => `${(share * 100).toFixed(places)}%`
 
 const Term = ({ value, label, strong }: { value: string; label: string; strong?: boolean }) => (
-  <div className={`rounded-xl px-4 py-2 ${strong ? "bg-good-strong text-white" : "bg-paper"}`}>
-    <div className="text-2xl font-semibold">{value}</div>
-    <div className={`text-[11px] ${strong ? "text-white/75" : "text-muted"}`}>{label}</div>
+  <div>
+    <div className={`font-mono text-4xl font-semibold tracking-tight ${strong ? "text-good-strong" : "text-ink"}`}>{value}</div>
+    <div className="mt-1 text-[11px] font-semibold uppercase tracking-widest text-muted">{label}</div>
   </div>
 )
 
@@ -147,7 +160,7 @@ const OUTLINE = "inset 0 0 0 1px var(--color-line-strong)"
 const Split = ({ title, parts, note, places = 0 }: {
   title: string; parts: { label: string; share: number; fill: string }[]; note: string; places?: number
 }) => (
-  <div className="reveal mt-6 rounded-2xl border border-line bg-card p-5">
+  <div className="reveal mt-8 border-l-2 border-line-strong pl-5">
     <p className="text-xs font-semibold uppercase tracking-wider text-muted">{title}</p>
     <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full">
       {parts.map((p) => (
@@ -170,17 +183,17 @@ const Split = ({ title, parts, note, places = 0 }: {
 /** A small picture for some groups, using real figures. */
 const VISUALS: Partial<Record<GroupId, ReactNode>> = {
   basics: (
-    <div className="reveal mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-5 tabular-nums">
+    <div className="reveal mt-8 flex flex-wrap items-end gap-x-5 gap-y-2 border-l-2 border-line-strong pl-5 tabular-nums">
       <Term value="24.3" label="Expected goals" />
-      <span className="text-2xl text-faint">−</span>
+      <span className="pb-5 font-mono text-3xl text-faint">−</span>
       <Term value="21" label="Goals allowed" />
-      <span className="text-2xl text-faint">=</span>
+      <span className="pb-5 font-mono text-3xl text-faint">=</span>
       <Term value={fmtGsax(24.3 - 21)} label="GSAx" strong />
-      <span className="ml-auto text-xs text-faint">Example season</span>
+      <span className="pb-6 text-xs text-faint">Example season</span>
     </div>
   ),
   model: (
-    <div className="reveal mt-6 flex flex-col gap-3 rounded-2xl border border-line bg-card p-5">
+    <div className="reveal mt-8 flex max-w-2xl flex-col gap-3 border-l-2 border-line-strong pl-5">
       <p className="text-xs font-semibold uppercase tracking-wider text-muted">How well it tells goals from saves (AUC, {MODEL.testSeason})</p>
       <Bar label="Full model" value={MODEL.auc} fill="var(--color-cocoa)" />
       <Bar label="Distance and angle only" value={MODEL.distanceAngleAuc} fill="var(--color-line-strong)" />
