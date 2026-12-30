@@ -9,6 +9,14 @@ type Group = { id: string; title: string; intro: string; stats: readonly Stat[] 
 
 const pct = (share: number) => `${Math.round(share * 100)}%`
 
+/** The xG model's headline figures (model/README.md). Update after retraining. */
+export const MODEL = { trainingShots: 225185, auc: 0.773, distanceAngleAuc: 0.719, inputs: 26, testSeason: "2025-26" }
+
+/** What the season's saves led to, from the goalie depth research (2026-27, first 625 games). */
+export const AFTER_SAVE = { saves: 30400, playOn: 0.604, frozen: 0.278, rebound: 0.118, reboundScored: 0.179, allScored: 0.108 }
+
+const pct1 = (share: number) => `${(share * 100).toFixed(1)}%`
+
 export const GROUPS = [
   {
     id: "basics",
@@ -56,10 +64,10 @@ export const GROUPS = [
         name: "Expected goals (xG)",
         tracks: "The chance a shot on goal goes in, for an average NHL goalie.",
         how: [
-          "Gradient-boosted trees (XGBoost), trained on 225,185 regular-season shots on goal from 2023-24 to 2025-26.",
+          `Gradient-boosted trees (XGBoost), trained on ${MODEL.trainingShots.toLocaleString("en-US")} regular-season shots on goal from 2023-24 to 2025-26.`,
           "Inputs: distance and angle to the net, shot type, strength (power play, short-handed, extra attacker), overtime, rebound (same team shot within 3 seconds, and how far across the crease the puck moved), rush (from the other end within 4 seconds), the play before the shot and how fast the puck moved since.",
           "Not modelled: missed and blocked shots, penalty shots, empty-net shots, shootouts, playoffs.",
-          "Tested on 2025-26 before it was part of training: AUC 0.773 (0.5 is a coin flip, 1.0 perfect).",
+          `Tested on ${MODEL.testSeason} before it was part of training: AUC ${MODEL.auc} (0.5 is a coin flip, 1.0 perfect).`,
         ],
       },
     ],
@@ -107,7 +115,7 @@ export const GROUPS = [
         how: [
           "Rebound: a shot attempt (on goal, missed or blocked) by the same team within 3 seconds of the save, in the same period.",
           "Expected: the league's rebound rate on the same kinds of shots, as for freezes.",
-          "Rebound shots on goal go in 17.9% of the time, against 10.8% for all shots.",
+          `Rebound shots on goal go in ${pct1(AFTER_SAVE.reboundScored)} of the time, against ${pct1(AFTER_SAVE.allScored)} for all shots.`,
         ],
       },
       {
@@ -147,10 +155,16 @@ export const GROUPS = [
   },
 ] as const satisfies readonly Group[]
 
-export const STATS: readonly Stat[] = GROUPS.flatMap((group): readonly Stat[] => group.stats)
-
 /** An anchor on the About page, checked at compile time. */
 export type StatId = (typeof GROUPS)[number]["stats"][number]["id"]
+export type GroupId = (typeof GROUPS)[number]["id"]
+
+/** The page's closing sections, after the stat groups. */
+export const NOT_USED = { id: "not-used", title: "Tested, not used" } as const
+export const BUILT_BY = { id: "built-by", title: "Built by a goalie" } as const
+
+/** Every section of the page in order, for its side menu. */
+export const SECTIONS = [...GROUPS.map(({ id, title }) => ({ id, title })), NOT_USED, BUILT_BY]
 
 export const DROPPED = [
   { name: "Consistency", detail: "Good starts and blow-ups", why: "No repeat from game to game; mostly follows GSAx." },

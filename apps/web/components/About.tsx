@@ -1,12 +1,9 @@
+import type { ReactNode } from "react"
 import AboutNav from "@/components/about/AboutNav"
 import CountUp from "@/components/about/CountUp"
-import { DROPPED, GROUPS } from "@/components/Methodology"
-
-const SECTIONS = [
-  ...GROUPS.map(({ id, title }) => ({ id, title })),
-  { id: "not-used", title: "Tested, not used" },
-  { id: "built-by", title: "Built by" },
-]
+import { AFTER_SAVE, BUILT_BY, DROPPED, GROUPS, MODEL, NOT_USED, type GroupId } from "@/components/Methodology"
+import { DANGER_LABELS, DANGER_SPLIT } from "@/lib/danger"
+import { fmtGsax } from "@/lib/gsax"
 
 const About = () => (
   <main className="mx-auto flex max-w-6xl flex-col px-6 pt-7 pb-20 font-sans">
@@ -14,16 +11,14 @@ const About = () => (
 
     <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[190px_1fr]">
       <aside className="hidden lg:block">
-        <AboutNav sections={SECTIONS} />
+        <AboutNav />
       </aside>
 
       <div className="flex min-w-0 flex-col gap-16">
         {GROUPS.map((group, index) => (
           <section key={group.id} id={group.id} aria-labelledby={`${group.id}-title`} className="scroll-mt-24">
-            <p className="text-xs font-semibold tabular-nums text-faint">{String(index + 1).padStart(2, "0")}</p>
-            <h2 id={`${group.id}-title`} className="mt-1 text-2xl font-bold tracking-tight text-ink md:text-3xl">{group.title}</h2>
-            <p className="mt-2 max-w-2xl text-ink-soft">{group.intro}</p>
-            <Visual group={group.id} />
+            <SectionHeading index={index} id={group.id} title={group.title}>{group.intro}</SectionHeading>
+            {VISUALS[group.id]}
             {/* Two flowing columns, so a short card stacks under another instead of sitting beside a tall one. */}
             <div className={`mt-6 gap-4 ${group.stats.length > 1 ? "md:columns-2" : ""}`}>
               {group.stats.map((stat) => (
@@ -45,12 +40,10 @@ const About = () => (
           </section>
         ))}
 
-        <section id="not-used" aria-labelledby="not-used-title" className="scroll-mt-24">
-          <p className="text-xs font-semibold tabular-nums text-faint">{String(GROUPS.length + 1).padStart(2, "0")}</p>
-          <h2 id="not-used-title" className="mt-1 text-2xl font-bold tracking-tight text-ink md:text-3xl">Tested, not used</h2>
-          <p className="mt-2 max-w-2xl text-ink-soft">
+        <section id={NOT_USED.id} aria-labelledby={`${NOT_USED.id}-title`} className="scroll-mt-24">
+          <SectionHeading index={GROUPS.length} id={NOT_USED.id} title={NOT_USED.title}>
             Checked on 2026-27 data by comparing each goalie&apos;s odd and even games. None of these repeat, so none describe the goalie.
-          </p>
+          </SectionHeading>
           <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {DROPPED.map(({ name, detail, why }) => (
               <div key={name} className="reveal rounded-2xl border border-dashed border-line-strong bg-paper p-4">
@@ -65,10 +58,10 @@ const About = () => (
           </div>
         </section>
 
-        <section id="built-by" aria-labelledby="built-by-title"
+        <section id={BUILT_BY.id} aria-labelledby={`${BUILT_BY.id}-title`}
           className="reveal scroll-mt-24 flex flex-col gap-5 rounded-3xl bg-cocoa-dark p-7 text-white md:flex-row md:items-center md:justify-between md:p-9">
           <div className="max-w-xl">
-            <h2 id="built-by-title" className="text-2xl font-bold tracking-tight">Built by a goalie</h2>
+            <h2 id={`${BUILT_BY.id}-title`} className="text-2xl font-bold tracking-tight">{BUILT_BY.title}</h2>
             <p className="mt-2 text-white/75">
               I&apos;m Denton, a former goaltender and computer science student at the University of British Columbia. Feedback,
               bugs and hockey talk are all welcome.
@@ -84,6 +77,15 @@ const About = () => (
       </div>
     </div>
   </main>
+)
+
+/** The numbered heading each section starts with; its h2 id is what the section's aria-labelledby names. */
+const SectionHeading = ({ index, id, title, children }: { index: number; id: string; title: string; children: ReactNode }) => (
+  <>
+    <p className="text-xs font-semibold tabular-nums text-faint">{String(index + 1).padStart(2, "0")}</p>
+    <h2 id={`${id}-title`} className="mt-1 text-2xl font-bold tracking-tight text-ink md:text-3xl">{title}</h2>
+    <p className="mt-2 max-w-2xl text-ink-soft">{children}</p>
+  </>
 )
 
 const Hero = () => (
@@ -105,9 +107,9 @@ const Hero = () => (
       </div>
       <dl className="grid max-w-2xl grid-cols-3 gap-4">
         {[
-          { label: "Shots the model learned from", value: <CountUp value={225185} /> },
-          { label: "Model AUC on an unseen season", value: <CountUp value={0.773} decimals={3} /> },
-          { label: "Details read from each shot", value: <CountUp value={26} /> },
+          { label: "Shots the model learned from", value: <CountUp value={MODEL.trainingShots} /> },
+          { label: "Model AUC on an unseen season", value: <CountUp value={MODEL.auc} decimals={3} /> },
+          { label: "Details read from each shot", value: <CountUp value={MODEL.inputs} /> },
         ].map(({ label, value }) => (
           <div key={label} className="border-l border-white/20 pl-4">
             <dd className="text-2xl font-semibold tabular-nums md:text-3xl">{value}</dd>
@@ -119,49 +121,10 @@ const Hero = () => (
   </section>
 )
 
-/** A small picture for each group, using real figures. */
-const Visual = ({ group }: { group: string }) => {
-  if (group === "basics") {
-    return (
-      <div className="reveal mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-5 tabular-nums">
-        <Term value="24.3" label="Expected goals" />
-        <span className="text-2xl text-faint">−</span>
-        <Term value="21" label="Goals allowed" />
-        <span className="text-2xl text-faint">=</span>
-        <Term value="+3.3" label="GSAx" strong />
-        <span className="ml-auto text-xs text-faint">Example season</span>
-      </div>
-    )
-  }
-  if (group === "model") {
-    return (
-      <div className="reveal mt-6 flex flex-col gap-3 rounded-2xl border border-line bg-card p-5">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted">How well it tells goals from saves (AUC, 2025-26)</p>
-        <Bar label="Full model" value={0.773} fill="#5c3a21" />
-        <Bar label="Distance and angle only" value={0.719} fill="#d6ccc2" />
-        <p className="text-xs text-faint">0.5 is a coin flip. Shots-on-goal models usually land around 0.75–0.78.</p>
-      </div>
-    )
-  }
-  if (group === "danger") {
-    return <Split title="2025-26 shots on goal by danger" parts={[
-      { label: "Low", share: 0.45, fill: "#ffffff" },
-      { label: "Medium", share: 0.27, fill: "#f2b705" },
-      { label: "High", share: 0.28, fill: "#d62828" },
-    ]} note="High-danger shots went in 24% of the time and produced 65% of goals." />
-  }
-  if (group === "rebounds") {
-    return <Split title="What 30,400 saves led to (2026-27)" parts={[
-      { label: "Play on", share: 0.604, fill: "#d6ccc2" },
-      { label: "Frozen", share: 0.278, fill: "#4aa392" },
-      { label: "Rebound", share: 0.118, fill: "#e07b45" },
-    ]} note="Rebound shots on goal go in 17.9% of the time, against 10.8% for all shots." />
-  }
-  return null
-}
+const pct = (share: number, places = 0) => `${(share * 100).toFixed(places)}%`
 
 const Term = ({ value, label, strong }: { value: string; label: string; strong?: boolean }) => (
-  <div className={`rounded-xl px-4 py-2 ${strong ? "bg-[#0f6b5c] text-white" : "bg-paper"}`}>
+  <div className={`rounded-xl px-4 py-2 ${strong ? "bg-good-strong text-white" : "bg-paper"}`}>
     <div className="text-2xl font-semibold">{value}</div>
     <div className={`text-[11px] ${strong ? "text-white/75" : "text-muted"}`}>{label}</div>
   </div>
@@ -178,25 +141,66 @@ const Bar = ({ label, value, fill }: { label: string; value: number; fill: strin
   </div>
 )
 
-const Split = ({ title, parts, note }: { title: string; parts: { label: string; share: number; fill: string }[]; note: string }) => (
+// A thin edge on every segment and dot, so a pale fill (low danger is white) still shows on the white card.
+const OUTLINE = "inset 0 0 0 1px var(--color-line-strong)"
+
+const Split = ({ title, parts, note, places = 0 }: {
+  title: string; parts: { label: string; share: number; fill: string }[]; note: string; places?: number
+}) => (
   <div className="reveal mt-6 rounded-2xl border border-line bg-card p-5">
     <p className="text-xs font-semibold uppercase tracking-wider text-muted">{title}</p>
     <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full">
       {parts.map((p) => (
         <span key={p.label} className="grow-x h-full first:rounded-l-full last:rounded-r-full"
-          style={{ width: `${p.share * 100}%`, background: p.fill, boxShadow: p.fill === "#ffffff" ? "inset 0 0 0 1px #d6ccc2" : undefined }} />
+          style={{ width: `${p.share * 100}%`, background: p.fill, boxShadow: OUTLINE }} />
       ))}
     </div>
     <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
       {parts.map((p) => (
         <span key={p.label} className="flex items-center gap-2 text-ink-soft">
-          <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: p.fill, boxShadow: "inset 0 0 0 1px #d6ccc2" }} />
-          {p.label} <span className="font-semibold tabular-nums text-ink">{Math.round(p.share * 1000) / 10}%</span>
+          <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: p.fill, boxShadow: OUTLINE }} />
+          {p.label} <span className="font-semibold tabular-nums text-ink">{pct(p.share, places)}</span>
         </span>
       ))}
     </div>
     <p className="mt-2 text-xs text-faint">{note}</p>
   </div>
 )
+
+/** A small picture for some groups, using real figures. */
+const VISUALS: Partial<Record<GroupId, ReactNode>> = {
+  basics: (
+    <div className="reveal mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-card p-5 tabular-nums">
+      <Term value="24.3" label="Expected goals" />
+      <span className="text-2xl text-faint">−</span>
+      <Term value="21" label="Goals allowed" />
+      <span className="text-2xl text-faint">=</span>
+      <Term value={fmtGsax(24.3 - 21)} label="GSAx" strong />
+      <span className="ml-auto text-xs text-faint">Example season</span>
+    </div>
+  ),
+  model: (
+    <div className="reveal mt-6 flex flex-col gap-3 rounded-2xl border border-line bg-card p-5">
+      <p className="text-xs font-semibold uppercase tracking-wider text-muted">How well it tells goals from saves (AUC, {MODEL.testSeason})</p>
+      <Bar label="Full model" value={MODEL.auc} fill="var(--color-cocoa)" />
+      <Bar label="Distance and angle only" value={MODEL.distanceAngleAuc} fill="var(--color-line-strong)" />
+      <p className="text-xs text-faint">0.5 is a coin flip. Shots-on-goal models usually land around 0.75–0.78.</p>
+    </div>
+  ),
+  danger: (
+    <Split title={`${DANGER_SPLIT.season} shots on goal by danger`} parts={[
+      { label: DANGER_LABELS.low, share: DANGER_SPLIT.shares.low, fill: "var(--color-card)" },
+      { label: DANGER_LABELS.medium, share: DANGER_SPLIT.shares.medium, fill: "var(--color-danger-medium)" },
+      { label: DANGER_LABELS.high, share: DANGER_SPLIT.shares.high, fill: "var(--color-danger-high)" },
+    ]} note={`High-danger shots went in ${pct(DANGER_SPLIT.highScoredRate)} of the time and produced ${pct(DANGER_SPLIT.highShareOfGoals)} of goals.`} />
+  ),
+  rebounds: (
+    <Split title={`What ${AFTER_SAVE.saves.toLocaleString("en-US")} saves led to (2026-27)`} parts={[
+      { label: "Play on", share: AFTER_SAVE.playOn, fill: "var(--color-line-strong)" },
+      { label: "Frozen", share: AFTER_SAVE.frozen, fill: "var(--color-good)" },
+      { label: "Rebound", share: AFTER_SAVE.rebound, fill: "var(--color-bad)" },
+    ]} places={1} note={`Rebound shots on goal go in ${pct(AFTER_SAVE.reboundScored, 1)} of the time, against ${pct(AFTER_SAVE.allScored, 1)} for all shots.`} />
+  ),
+}
 
 export default About

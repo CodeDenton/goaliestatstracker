@@ -16,6 +16,13 @@
   --color-faint: #8f8279;
   --color-cocoa: #5c3a21;
   --color-cocoa-dark: #3e2715;
+  /* Shot danger on the shot map and its explainers. */
+  --color-danger-medium: #f2b705;
+  --color-danger-high: #d62828;
+  /* Better and worse than the league: the ends of the diverging scale (DIVERGING in lib/goalies.ts). */
+  --color-good: #4aa392;
+  --color-good-strong: #0f6b5c;
+  --color-bad: #e07b45;
 }
 
 @theme inline {
@@ -111,6 +118,6 @@ a:hover > .arrow-back {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-rise, .skeleton, .loading-bar, .draw, .grow-x, .reveal, .reveal .grow-x { animation: none; }
+  .animate-rise, .skeleton, .loading-bar, .draw, .grow-x, .reveal { animation: none; }
   .arrow, .arrow-back { transition: none; }
 }

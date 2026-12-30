@@ -14,8 +14,8 @@ type DotKind = Danger | "goal" | "unknown"
 type PlacedShot = Shot & { index: number; side: Side; left: number; top: number; danger: Danger | null; kind: DotKind }
 const DOT: Record<DotKind, string> = {
   low: "h-3 w-3 border-2 border-ink-soft bg-white",
-  medium: "h-3 w-3 border-2 border-ink-soft bg-[#f2b705]",
-  high: "h-3 w-3 border-2 border-ink-soft bg-[#d62828]",
+  medium: "h-3 w-3 border-2 border-ink-soft bg-danger-medium",
+  high: "h-3 w-3 border-2 border-ink-soft bg-danger-high",
   // Shots the model didn't score (penalty shots, unknown net).
   unknown: "h-3 w-3 border-2 border-faint bg-line",
   goal: "h-[17px] w-[17px] border-2 border-white bg-[#14a37f] shadow-[0_0_0_1.5px_#0b5c47]",

@@ -1,23 +1,32 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef } from "react"
 
-/** A number that counts up from zero once, unless the visitor asks for less motion. Renders the final value first. */
-const CountUp = ({ value, decimals = 0, durationMs = 1200 }: { value: number; decimals?: number; durationMs?: number }) => {
-  const [shown, setShown] = useState(value)
-  const started = useRef(false)
+const DURATION_MS = 1200
+
+/**
+ * A number that counts up from zero once, unless the visitor asks for less motion. The final value is rendered
+ * first; each frame writes the text directly, so the count costs no React renders.
+ */
+const CountUp = ({ value, decimals = 0 }: { value: number; decimals?: number }) => {
+  const ref = useRef<HTMLSpanElement>(null)
+  const format = useMemo(
+    () => new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }), [decimals])
   useEffect(() => {
-    if (started.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
-    started.current = true
+    const el = ref.current
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
     const start = performance.now()
     let frame = requestAnimationFrame(function tick(now) {
-      const t = Math.min(1, (now - start) / durationMs)
-      setShown(value * (1 - Math.pow(1 - t, 3)))
+      const t = Math.min(1, (now - start) / DURATION_MS)
+      el.textContent = format.format(value * (1 - Math.pow(1 - t, 3)))
       if (t < 1) frame = requestAnimationFrame(tick)
     })
-    return () => cancelAnimationFrame(frame)
-  }, [value, durationMs])
-  return <>{shown.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}</>
+    return () => {
+      cancelAnimationFrame(frame)
+      el.textContent = format.format(value)
+    }
+  }, [value, format])
+  return <span ref={ref}>{format.format(value)}</span>
 }
 
 export default CountUp
