@@ -25,7 +25,7 @@ import com.creasevision.api.service.SaveOutcomeRates.Rates;
  */
 @Service
 public class ReboundControlService {
-    /** Below this many saves the rates move too much from game to game to rank. */
+    /** Below this many saves the rates move too much from game to game to rank. Also stated in Methodology.tsx. */
     public static final int MIN_SAVES = 250;
 
     private final ShotEventRepository shots;

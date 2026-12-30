@@ -19,6 +19,8 @@ import com.creasevision.api.service.GameService.TeamSide;
  * site can show what decided it. New inputs (rebound control and the like) are new entries in {@link #inputs}.
  */
 public final class NightScorer {
+    // These numbers are explained on the About page (apps/web/components/Methodology.tsx): change them there too.
+
     /**
      * Fewer shots than this and a goalie can't win while anyone else reached it: a short relief stint shouldn't top a
      * full game. On a night when nobody reaches it, everyone who played is ranked, so every night has a winner.
