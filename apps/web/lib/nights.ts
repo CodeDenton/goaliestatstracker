@@ -73,10 +73,10 @@ export type NightResult =
   /** No regular-season games that day, not played yet, or not a date. */
   | { kind: "missing" }
 
-/** One night. Throws if the API fails, so the page shows its error screen. */
-export async function fetchNight(date: string): Promise<NightResult> {
+/** One night. Throws if the API fails, or is slower than timeoutMs when given, so the page shows its error screen. */
+export async function fetchNight(date: string, timeoutMs?: number): Promise<NightResult> {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { kind: "missing" }
-  const res = await fetch(api(`/api/nights/${date}`), A_MINUTE)
+  const res = await fetch(api(`/api/nights/${date}`), { ...A_MINUTE, signal: timeoutMs ? AbortSignal.timeout(timeoutMs) : undefined })
   if (res.status === 409) return { kind: "in-progress" }
   if (res.status === 404 || res.status === 400) return { kind: "missing" }
   if (!res.ok) throw new Error(`Night API failed with ${res.status}`)
