@@ -14,9 +14,9 @@ describe("GameCard", () => {
 
   it("shows a live game's score, clock and starters", () => {
     render(<GameCard game={gameSummary({ away: teamSide({ name: "Kings", score: 1, goalies: goalies("Anton Forsberg") }) })} live={liveState()} />)
-    expect(screen.getByText("LIVE")).toBeTruthy()
+    expect(screen.getByText("Live")).toBeTruthy()
     expect(screen.getByText("2nd · 08:14")).toBeTruthy()
-    expect(screen.getByText("Anton Forsberg · 9 saves on 11")).toBeTruthy()
+    expect(screen.getByText("Anton Forsberg").parentElement!.textContent).toBe("Anton Forsberg· 9 saves on 11")
     expect(screen.getByRole("link").getAttribute("aria-label")).toMatch(/, live, open shot maps$/)
   })
 
@@ -42,6 +42,6 @@ describe("GameCard", () => {
   it("marks a finished game from the live feed as final", () => {
     render(<GameCard game={gameSummary({ gameState: "OFF", lastPeriodType: "SO" })} live={liveState({ gameState: "OFF" })} />)
     expect(screen.getByText("Final · SO")).toBeTruthy()
-    expect(screen.queryByText("LIVE")).toBeNull()
+    expect(screen.queryByText("Live")).toBeNull()
   })
 })

@@ -39,7 +39,7 @@ export default async function GamesPage({ searchParams }: Props) {
       <h1 className="sr-only">NHL games, {season} regular season</h1>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-muted">
-          <span className="font-semibold text-cocoa">{data.total.toLocaleString()}</span> game{data.total !== 1 ? "s" : ""}
+          <span className="font-medium text-ink tabular-nums">{data.total.toLocaleString()}</span> game{data.total !== 1 ? "s" : ""}
           {team ? ` · ${NHL_TEAMS.find((t) => t.abbreviation === team)?.name}` : ""}
           {` · ${season} regular season`}
         </p>
@@ -49,11 +49,11 @@ export default async function GamesPage({ searchParams }: Props) {
       <LiveRefresher every={refreshEvery} />
 
       {tonight.length > 0 && (
-        <section aria-label="Tonight" className="flex flex-col gap-3.5">
-          <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-cocoa">
+        <section aria-label="Tonight" className="flex flex-col gap-4">
+          <h2 className="text-sm font-medium text-ink">
             Tonight{today ? ` · ${formatDay(today.date)}` : ""}
           </h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3.5">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">
             {tonight.map(({ game, live }, i) => (
               <div key={game.gameId} className="animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
                 <GameCard game={game} live={live} />
@@ -67,7 +67,7 @@ export default async function GamesPage({ searchParams }: Props) {
 
       {team ? (
         // One team plays at most once a day, so day headings would each hold a single card.
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3.5">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">
           {rows.map((game, i) => (
             <div key={game.gameId} className="animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
               <GameCard game={game} showDate />
@@ -75,9 +75,9 @@ export default async function GamesPage({ searchParams }: Props) {
           ))}
         </div>
       ) : days.map(([day, games]) => (
-        <section key={day} className="flex flex-col gap-3.5">
-          <h2 className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{formatDay(day)}</h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-3.5">
+        <section key={day} className="flex flex-col gap-4">
+          <h2 className="text-sm font-medium text-muted">{formatDay(day)}</h2>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(320px,1fr))] gap-4">
             {games?.map((game, i) => (
               <div key={game.gameId} className="animate-rise" style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}>
                 <GameCard game={game} />
@@ -88,9 +88,9 @@ export default async function GamesPage({ searchParams }: Props) {
       ))}
 
       {(page > 0 || hasOlder) && (
-        <nav aria-label="More games" className="flex justify-between text-sm font-semibold">
-          {page > 0 ? <Link href={pageLink(page - 1)} className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-card px-4 py-2 text-cocoa shadow-sm transition-all hover:border-cocoa hover:shadow"><span className="arrow-back">←</span> Newer games</Link> : <span />}
-          {hasOlder && <Link href={pageLink(page + 1)} className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-card px-4 py-2 text-cocoa shadow-sm transition-all hover:border-cocoa hover:shadow">Older games <span className="arrow">→</span></Link>}
+        <nav aria-label="More games" className="flex justify-between text-sm font-medium">
+          {page > 0 ? <Link href={pageLink(page - 1)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-4 py-2 text-ink-soft transition-colors hover:border-cocoa hover:text-ink"><span className="arrow-back">←</span> Newer games</Link> : <span />}
+          {hasOlder && <Link href={pageLink(page + 1)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-card px-4 py-2 text-ink-soft transition-colors hover:border-cocoa hover:text-ink">Older games <span className="arrow">→</span></Link>}
         </nav>
       )}
     </main>
