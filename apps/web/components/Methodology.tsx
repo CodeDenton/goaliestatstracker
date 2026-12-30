@@ -1,9 +1,13 @@
 // How each stat on the site is calculated. Each entry's id is its anchor (/about#gsax), linked from the stat's
-// section on goalie profiles.
+// section on goalie profiles. Numbers set in the API (floors, Goalie of the Night points) are mirrored here by hand.
 
-type Stat = { id: string; name: string; tracks: string; how: string[] }
+import { HIGH_DANGER_XG, MEDIUM_DANGER_XG } from "@/lib/danger"
 
-export const STATS: Stat[] = [
+type Stat = { id: string; name: string; tracks: string; how: readonly string[] }
+
+const pct = (share: number) => `${Math.round(share * 100)}%`
+
+export const STATS = [
   {
     id: "save-pct",
     name: "Save %",
@@ -49,8 +53,8 @@ export const STATS: Stat[] = [
     name: "Shot danger (game pages)",
     tracks: "How dangerous each shot on goal was.",
     how: [
-      "From xG: low under 6%, medium 6–15%, high 15% and up.",
-      "High-danger saves: saves on shots of 15% xG or more.",
+      `From xG: low under ${pct(MEDIUM_DANGER_XG)}, medium ${pct(MEDIUM_DANGER_XG)}–${pct(HIGH_DANGER_XG)}, high ${pct(HIGH_DANGER_XG)} and up.`,
+      `High-danger saves: saves on shots of ${pct(HIGH_DANGER_XG)} xG or more.`,
     ],
   },
   {
@@ -105,15 +109,18 @@ export const STATS: Stat[] = [
       "Rough night: lowest GSAx among goalies with 10+ shots, only if it is negative.",
     ],
   },
-]
+] as const satisfies readonly Stat[]
 
-const DROPPED: [string, string][] = [
-  ["Consistency (good starts, blow-ups)", "No repeat from game to game; mostly follows GSAx."],
-  ["Save % after allowing a goal", "No repeat."],
-  ["Cold shots (6+ minutes since the last)", "No repeat."],
-  ["Shot volume", "40+ shot games: .927, under 20: .870. Caused by the score (leading teams get outshot), not by goalies."],
-  ["Rest and back-to-backs", "No measurable effect."],
-  ["Puck-playing", "The NHL doesn't publish goalie tracking or puck touches."],
+/** An anchor on the About page, checked at compile time. */
+export type StatId = (typeof STATS)[number]["id"]
+
+const DROPPED = [
+  { name: "Consistency (good starts, blow-ups)", why: "No repeat from game to game; mostly follows GSAx." },
+  { name: "Save % after allowing a goal", why: "No repeat." },
+  { name: "Cold shots (6+ minutes since the last)", why: "No repeat." },
+  { name: "Shot volume", why: "40+ shot games: .927, under 20: .870. Caused by the score (leading teams get outshot), not by goalies." },
+  { name: "Rest and back-to-backs", why: "No measurable effect." },
+  { name: "Puck-playing", why: "The NHL doesn't publish goalie tracking or puck touches." },
 ]
 
 const Methodology = () => (
@@ -131,10 +138,10 @@ const Methodology = () => (
         </article>
       ))}
     </div>
-    <h3 id="dropped" className="mt-10 scroll-mt-24 text-base font-semibold text-ink">Tested and not used</h3>
+    <h3 className="mt-10 text-base font-semibold text-ink">Tested and not used</h3>
     <p className="mt-1 mb-3 text-sm text-ink-soft">Checked on 2026-27 data and left out because they don&apos;t measure the goalie.</p>
     <dl className="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-[max-content_1fr]">
-      {DROPPED.map(([name, why]) => (
+      {DROPPED.map(({ name, why }) => (
         <div key={name} className="contents">
           <dt className="font-medium text-ink">{name}</dt>
           <dd className="text-muted">{why}</dd>

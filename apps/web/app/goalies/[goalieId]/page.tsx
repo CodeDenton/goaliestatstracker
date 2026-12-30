@@ -10,6 +10,7 @@ import GameLog from "@/components/goalie/GameLog"
 import NightBadge from "@/components/goalie/NightBadge"
 import RankMeter from "@/components/goalie/RankMeter"
 import ReboundSection from "@/components/goalie/ReboundSection"
+import type { StatId } from "@/components/Methodology"
 import ZoneSection from "@/components/goalie/ZoneSection"
 import { NHL_TEAMS, formatPct } from "@/lib/games"
 import { fmtGsax } from "@/lib/gsax"
@@ -339,7 +340,7 @@ const PercentileBar = ({ value }: { value: number }) => (
 )
 
 const Section = ({ title, blurb, method, children }: {
-  title: string; blurb?: string; method?: string; children: React.ReactNode
+  title: string; blurb?: string; method?: StatId; children: React.ReactNode
 }) => (
   <section className="rounded-2xl border border-line bg-card p-6">
     <h2 className="text-lg font-semibold text-ink">{title}</h2>
