@@ -105,7 +105,9 @@ public final class PlayByPlayParser {
                         ? NhlShotEventRow.AfterSave.FROZEN : NhlShotEventRow.AfterSave.PLAY_ON, false, false);
             }
             Integer nextSeconds = clockSeconds(textOrNull(next, "timeInPeriod"));
-            boolean soon = saveSeconds != null && nextSeconds != null && nextSeconds - saveSeconds <= REBOUND_SECONDS;
+            // A late-logged event stamped before the save is not a rebound.
+            boolean soon = saveSeconds != null && nextSeconds != null
+                    && nextSeconds >= saveSeconds && nextSeconds - saveSeconds <= REBOUND_SECONDS;
             if (SHOT_ATTEMPTS.contains(type) && soon && details.path("eventOwnerTeamId").asInt() == shooterTeam) {
                 boolean onNet = type.equals("shot-on-goal") || type.equals("goal");
                 return new NhlShotEventRow.AfterSave(NhlShotEventRow.AfterSave.REBOUND, onNet, type.equals("goal"));

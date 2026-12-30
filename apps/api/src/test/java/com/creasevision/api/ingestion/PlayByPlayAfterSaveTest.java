@@ -47,6 +47,8 @@ class PlayByPlayAfterSaveTest {
         ObjectNode nextPeriod = play(2, "shot-on-goal", "00:01", AWAY);
         nextPeriod.with("periodDescriptor").put("number", 2);
         assertThat(afterFirstSave(save(1, "19:59", AWAY), nextPeriod).result()).isEqualTo(AfterSave.PLAY_ON);
+        // Logged late, with a clock time before the save.
+        assertThat(afterFirstSave(save(1, "05:00", AWAY), play(2, "missed-shot", "04:40", AWAY)).result()).isEqualTo(AfterSave.PLAY_ON);
         // The last play of the game.
         assertThat(afterFirstSave(save(1, "19:59", AWAY)).result()).isEqualTo(AfterSave.PLAY_ON);
     }
