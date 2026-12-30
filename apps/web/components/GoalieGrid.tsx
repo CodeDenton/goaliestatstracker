@@ -129,7 +129,7 @@ const GoalieGrid = ({ goalies, season }: { goalies: GoalieStats[]; season: strin
                       type="button"
                       aria-pressed={reversed === worstFirst}
                       onClick={() => setReversed(worstFirst)}
-                      className={`rounded-md px-3 text-xs font-semibold transition-colors ${
+                      className={`rounded-md px-3 text-xs font-medium transition-colors ${
                         reversed === worstFirst ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink"
                       }`}
                     >
@@ -183,20 +183,20 @@ const GoalieGrid = ({ goalies, season }: { goalies: GoalieStats[]; season: strin
         {/* Summary */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-1 pt-4 pb-5 text-xs text-muted">
           <p>
-            <span className="font-semibold text-cocoa">{shown.length}</span> goalie{shown.length !== 1 ? "s" : ""}
+            <span className="font-medium text-ink tabular-nums">{shown.length}</span> goalie{shown.length !== 1 ? "s" : ""}
             {team ? ` · ${teamName(team)}` : ""}
-            {shown.length > 0 && <> · avg save % <span className="font-semibold text-ink tabular-nums">{avgSv.toFixed(3).substring(1)}</span></>}
+            {shown.length > 0 && <> · avg save % <span className="font-medium text-ink tabular-nums">{avgSv.toFixed(3).substring(1)}</span></>}
             {season && ` · ${season} regular season`}
             {applyMinimum && hidden > 0 && (
               <>
                 {` · ${hidden} under ${minimum} ${minimumUnit} hidden · `}
-                <button onClick={() => setBasis("none")} className="ml-1 rounded-full bg-sand/60 px-2.5 py-1 font-semibold text-cocoa transition-colors hover:bg-sand">Show all</button>
+                <button type="button" onClick={() => setBasis("none")} className="font-medium text-cocoa underline-offset-4 hover:underline">Show all</button>
               </>
             )}
           </p>
           <div className="flex items-center gap-3">
             {!isDefault && (
-              <button type="button" onClick={reset} className="rounded-full bg-sand/60 px-2.5 py-1 font-semibold text-cocoa transition-colors hover:bg-sand">
+              <button type="button" onClick={reset} className="font-medium text-cocoa underline-offset-4 hover:underline">
                 Reset filters
               </button>
             )}
@@ -207,7 +207,7 @@ const GoalieGrid = ({ goalies, season }: { goalies: GoalieStats[]; season: strin
                   type="button"
                   aria-pressed={view === value}
                   onClick={() => saveView(value)}
-                  className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition-colors ${
+                  className={`flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-colors ${
                     view === value ? "bg-card text-ink shadow-sm" : "text-muted hover:text-ink"
                   }`}
                 >
