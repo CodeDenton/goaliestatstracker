@@ -1,18 +1,13 @@
 import { render, screen } from "@testing-library/react"
-import { beforeAll, describe, expect, it, vi } from "vitest"
+import { describe, expect, it } from "vitest"
 import About from "./About"
-import { STATS } from "./Methodology"
+import { GROUPS } from "./Methodology"
 
 describe("About", () => {
-  beforeAll(() => {
-    // jsdom has neither; the page asks for reduced motion so nothing animates in tests.
-    vi.stubGlobal("IntersectionObserver", class { observe() {} disconnect() {} })
-    vi.stubGlobal("matchMedia", () => ({ matches: true }))
-  })
 
   it("gives every stat a unique anchor", () => {
     const { container } = render(<About />)
-    expect(container.querySelectorAll("article[id]")).toHaveLength(new Set(STATS.map((s) => s.id)).size)
+    expect(container.querySelectorAll("article[id]")).toHaveLength(new Set(GROUPS.flatMap((g) => g.stats.map((s) => s.id))).size)
   })
 
   it("lists what was tested and left out, and offers only email", () => {
