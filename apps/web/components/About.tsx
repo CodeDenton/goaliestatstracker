@@ -104,14 +104,7 @@ const Hero = () => (
       <path className="draw draw-late" pathLength={1} d="M0 300 L400 300" fill="none" stroke="currentColor" strokeWidth="2" />
     </svg>
     <div className="relative flex flex-col gap-8 p-7 md:p-10">
-      <div className="max-w-2xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">About CreaseVision</p>
-        <h1 className="mt-2 text-4xl font-bold tracking-tight md:text-5xl">Goalie stats, explained.</h1>
-        <p className="mt-4 text-lg text-white/80">
-          Goalie-only analytics from NHL play-by-play and our own expected goals model. Every number on the site, and how
-          it&apos;s worked out.
-        </p>
-      </div>
+      <h1 className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">About CreaseVision</h1>
       <dl className="grid max-w-2xl grid-cols-3 gap-4">
         {[
           { label: "Shots the model learned from", value: <CountUp value={MODEL.trainingShots} /> },
