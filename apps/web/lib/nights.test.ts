@@ -97,6 +97,13 @@ describe("fetching nights", () => {
     await expect(fetchNight("2026-12-28")).rejects.toThrow("503")
   })
 
+  it("gives up on a slow night when asked to, so a link preview isn't left waiting", async () => {
+    vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener("abort", () => reject(init.signal!.reason))
+    })))
+    await expect(fetchNight("2026-12-28", 10)).rejects.toThrow()
+  })
+
   it("gives up on a slow archive when asked to, instead of holding up a profile", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
     vi.stubGlobal("fetch", vi.fn((_url: string, init?: RequestInit) => new Promise((_resolve, reject) => {

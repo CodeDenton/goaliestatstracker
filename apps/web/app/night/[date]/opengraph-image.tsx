@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { ImageResponse } from "next/og"
 import { connection } from "next/server"
-import { fetchNight, pickName, rubricChips, shortNight, statLine } from "@/lib/nights"
+import { EXTRA_TIMEOUT_MS, fetchNight, pickName, rubricChips, shortNight, statLine } from "@/lib/nights"
 import { SITE_NAME } from "@/lib/site"
 
 // A night's winner card for link previews, in the look of the site's own card (app/opengraph-image.tsx):
@@ -17,7 +17,7 @@ const asset = (name: string) => readFile(join(process.cwd(), "assets", name))
 async function headshot(url: string | null): Promise<string | null> {
   if (!url) return null
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(3000) })
+    const res = await fetch(url, { signal: AbortSignal.timeout(EXTRA_TIMEOUT_MS) })
     if (!res.ok) return null
     return `data:image/png;base64,${Buffer.from(await res.arrayBuffer()).toString("base64")}`
   } catch {
@@ -29,8 +29,9 @@ export default async function NightImage({ params }: { params: Promise<{ date: s
   // Per request: a card made while the night was still being played would otherwise be kept without a winner.
   await connection()
   const { date } = await params
+  // Link previews give up after a few seconds and then keep the broken image, so a slow API gets the plain card.
   const [photo, bold, regular, result] = await Promise.all([
-    asset("og-photo.jpg"), asset("Geist-ExtraBold.ttf"), asset("Geist-Regular.ttf"), fetchNight(date).catch(() => null),
+    asset("og-photo.jpg"), asset("Geist-ExtraBold.ttf"), asset("Geist-Regular.ttf"), fetchNight(date, EXTRA_TIMEOUT_MS).catch(() => null),
   ])
   const winner = result?.kind === "night" ? result.night.winner : null
   const face = await headshot(winner?.headshot ?? null)
