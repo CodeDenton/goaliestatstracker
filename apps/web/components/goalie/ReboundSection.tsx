@@ -1,8 +1,6 @@
 import RankMeter from "@/components/goalie/RankMeter"
 import { formatPct } from "@/lib/games"
-import { freezesAbove, reboundsPrevented, type ReboundControl } from "@/lib/goalies"
-
-const signed = (v: number, places = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(places)}`
+import { freezesAbove, reboundsPrevented, signed, type ReboundControl } from "@/lib/goalies"
 const rankOf = (rank: number | null, of: number) => (rank == null ? null : { rank, of })
 
 /** Freezes, rebounds and what they're worth, each against the league on the same shots; then the first shot of each game. */
@@ -11,7 +9,7 @@ const ReboundSection = ({ stats, firstName }: { stats: ReboundControl; firstName
   const reboundGap = reboundsPrevented(stats)
   if (stats.freezesPer100 == null || frozenGap == null || reboundGap == null) return null
   const ranked = stats.freezeRank != null
-  const fewerRebounds = Math.round((reboundGap * stats.saves) / 100)
+  const fewerRebounds = Math.round(stats.reboundsPrevented ?? 0)
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
@@ -38,7 +36,7 @@ const ReboundSection = ({ stats, firstName }: { stats: ReboundControl; firstName
       <div className="flex flex-wrap gap-x-8 gap-y-2 text-sm text-ink-soft tabular-nums">
         {stats.firstShots > 0 && (
           <p>
-            <span className="text-muted">First shot of each game: </span>
+            <span className="text-muted">First shot faced in each game he played: </span>
               <span className="font-semibold text-ink">{stats.firstShots - stats.firstShotGoals} of {stats.firstShots}</span> saved
               {" "}({formatPct((stats.firstShots - stats.firstShotGoals) / stats.firstShots)}). Too few shots to rank.
           </p>

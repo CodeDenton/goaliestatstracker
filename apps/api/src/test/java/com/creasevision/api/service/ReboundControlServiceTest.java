@@ -34,6 +34,7 @@ class ReboundControlServiceTest {
         assertThat(good.reboundsPer100()).isEqualTo(5.0);
         assertThat(good.expectedReboundsPer100()).isEqualTo(10.0);
         // 15 fewer rebounds than expected, and 9 of the league's 60 rebounds went in.
+        assertThat(good.reboundsPrevented()).isEqualTo(15.0);
         assertThat(good.goalsSaved()).isCloseTo(15 * 9 / 60.0, within(0.01));
         assertThat(poor.goalsSaved()).isCloseTo(-15 * 9 / 60.0, within(0.01));
         assertThat(good.goalsSaved() + poor.goalsSaved()).isCloseTo(0, within(0.01));
@@ -42,6 +43,18 @@ class ReboundControlServiceTest {
         assertThat(good.reboundRank()).isEqualTo(1);
         assertThat(poor.freezeRank()).isEqualTo(2);
         assertThat(good.rankedGoalies()).isEqualTo(2);
+    }
+
+    @Test
+    void tiedGoaliesShareARank() {
+        List<SeasonShot> shots = new ArrayList<>();
+        addSaves(shots, 1L, 100, 20, 0);
+        addSaves(shots, 2L, 100, 20, 0);
+        addSaves(shots, 3L, 70, 30, 0);
+        Map<Long, ReboundControl> result = ReboundControlService.of(shots);
+        assertThat(result.get(1L).freezeRank()).isEqualTo(1);
+        assertThat(result.get(2L).freezeRank()).isEqualTo(1);
+        assertThat(result.get(3L).freezeRank()).isEqualTo(3);
     }
 
     @Test

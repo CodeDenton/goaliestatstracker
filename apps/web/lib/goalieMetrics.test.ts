@@ -46,7 +46,7 @@ describe("recentGsax", () => {
 
   it("ranks rebound control by goals saved and freezes above expected, unmeasured goalies last", () => {
     const rc = (goalsSaved: number | null, freezesPer100: number | null, expected: number | null) =>
-      ({ goalsSaved, freezesPer100, expectedFreezesPer100: expected }) as GoalieStats["reboundControl"]
+      ({ goalsSaved, freezesPer100, expectedFreezesPer100: expected, saves: 300, minSaves: 250 }) as GoalieStats["reboundControl"]
     const gs = [
       { ...goalie(1, {}), reboundControl: rc(-1.2, 20, 28) },
       { ...goalie(2, {}), reboundControl: null },
@@ -56,5 +56,9 @@ describe("recentGsax", () => {
     expect(metricById("freezesAbove").value(gs[2])).toBeCloseTo(7)
     expect(metricById("freezesAbove").format(7)).toBe("+7.0")
     expect(metricById("freezesAbove").value(gs[1])).toBeNull()
+    expect(metricById("freezesAbove").format(-0.03)).toBe("0.0")
+    // Under the floor, freezes don't sort.
+    const callUp = { ...goalie(4, {}), reboundControl: { ...rc(0.1, 66.7, 28)!, saves: 6 } } as GoalieStats
+    expect(metricById("freezesAbove").value(callUp)).toBeNull()
   })
 })

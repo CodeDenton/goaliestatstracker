@@ -79,6 +79,7 @@ public class ReboundControlService {
             result.put(t.goalieId(), new ReboundControl(t.saves(), t.freezes(), t.rebounds(),
                     measured ? per100(t.freezes(), t.saves()) : null, measured ? per100(t.expectedFreezes(), t.saves()) : null,
                     measured ? per100(t.rebounds(), t.saves()) : null, measured ? per100(t.expectedRebounds(), t.saves()) : null,
+                    measured ? round(t.expectedRebounds() - t.rebounds(), 1) : null,
                     measured ? round((t.expectedRebounds() - t.rebounds()) * reboundGoalRate, 2) : null,
                     freezeRanks.get(t.goalieId()), reboundRanks.get(t.goalieId()), qualified.size(), MIN_SAVES,
                     t.firstShots(), t.firstShotGoals()));
@@ -100,11 +101,14 @@ public class ReboundControlService {
                 .values().stream().flatMap(java.util.Optional::stream).toList();
     }
 
-    // 1 is best: the biggest value.
+    // 1 is best: the biggest value. Equal values share a rank, and the next one skips ahead (1, 2, 2, 4).
     private static <T> Map<Long, Integer> ranks(List<T> rows, java.util.function.ToLongFunction<T> id, ToDoubleFunction<T> value) {
         List<T> ordered = rows.stream().sorted(Comparator.comparingDouble(value).reversed()).toList();
         Map<Long, Integer> ranks = new HashMap<>();
-        for (int i = 0; i < ordered.size(); i++) ranks.put(id.applyAsLong(ordered.get(i)), i + 1);
+        for (int i = 0; i < ordered.size(); i++) {
+            boolean tied = i > 0 && value.applyAsDouble(ordered.get(i)) == value.applyAsDouble(ordered.get(i - 1));
+            ranks.put(id.applyAsLong(ordered.get(i)), tied ? ranks.get(id.applyAsLong(ordered.get(i - 1))) : i + 1);
+        }
         return ranks;
     }
 
@@ -119,11 +123,12 @@ public class ReboundControlService {
 
     /**
      * One goalie's season. The rates are per 100 saves and null until a save has an outcome; the ranks are null
-     * below {@code minSaves}, out of {@code rankedGoalies}. goalsSaved: rebounds he didn't give up, compared with
+     * below {@code minSaves}, out of {@code rankedGoalies}; tied goalies share a rank. reboundsPrevented: expected
+     * rebounds minus actual. goalsSaved: rebounds he didn't give up, compared with
      * the league on the same shots, times how often a rebound becomes a goal.
      */
     public record ReboundControl(long saves, long freezes, long rebounds, Double freezesPer100, Double expectedFreezesPer100,
-            Double reboundsPer100, Double expectedReboundsPer100, Double goalsSaved, Integer freezeRank, Integer reboundRank,
+            Double reboundsPer100, Double expectedReboundsPer100, Double reboundsPrevented, Double goalsSaved, Integer freezeRank, Integer reboundRank,
             int rankedGoalies, int minSaves, int firstShots, int firstShotGoals) {
     }
 }

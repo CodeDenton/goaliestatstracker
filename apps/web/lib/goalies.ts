@@ -59,6 +59,8 @@ export type ReboundControl = {
   expectedFreezesPer100: number | null
   reboundsPer100: number | null
   expectedReboundsPer100: number | null
+  /** Expected rebounds minus actual, from exact counts. */
+  reboundsPrevented: number | null
   goalsSaved: number | null
   freezeRank: number | null
   reboundRank: number | null
@@ -66,6 +68,12 @@ export type ReboundControl = {
   minSaves: number
   firstShots: number
   firstShotGoals: number
+}
+
+/** A signed number that never reads "+0.0": the sign comes from the rounded value. */
+export const signed = (v: number, places = 1) => {
+  const text = Math.abs(v).toFixed(places)
+  return Number(text) === 0 ? text : `${v > 0 ? "+" : "−"}${text}`
 }
 
 /** Freezes above expected per 100 saves: positive means more than the league would on the same shots. */

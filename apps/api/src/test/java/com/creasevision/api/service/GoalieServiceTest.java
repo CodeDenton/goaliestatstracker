@@ -37,7 +37,7 @@ class GoalieServiceTest {
     void carriesEachGoaliesReboundControl() {
         when(goalies.findAll()).thenReturn(List.of(goalie(1L, 20), goalie(2L, 5)));
         ReboundControlService.ReboundControl line = new ReboundControlService.ReboundControl(
-                300, 90, 30, 30.0, 27.8, 10.0, 11.8, 0.9, 4, 12, 40, 250, 18, 1);
+                300, 90, 30, 30.0, 27.8, 10.0, 11.8, 5.4, 0.9, 4, 12, 40, 250, 18, 1);
         when(rebounds.season(new NhlImportProperties().getSeason())).thenReturn(Map.of(1L, line));
 
         assertThat(service.getAllGoalies()).extracting(GoalieDTO::getReboundControl).containsExactly(line, null);

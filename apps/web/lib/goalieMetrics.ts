@@ -1,7 +1,7 @@
 // What the goalie list can be sorted and filtered by.
 
 import { fmtGsax } from "@/lib/gsax"
-import { freezesAbove, locationSummary, shotsFaced, type GoalieStats, type LocationCode } from "@/lib/goalies"
+import { freezesAbove, locationSummary, signed as signedNumber, shotsFaced, type GoalieStats, type LocationCode } from "@/lib/goalies"
 
 export type Metric = {
   id: string
@@ -17,7 +17,7 @@ export type Metric = {
 
 const sv = (v: number) => (v >= 1 ? "1.000" : v.toFixed(3).substring(1))
 const whole = (v: number) => String(Math.round(v))
-const signed = (places: number) => (v: number) => `${v > 0 ? "+" : ""}${v.toFixed(places)}`
+const signed = (places: number) => (v: number) => signedNumber(v, places)
 
 const dangerSv = (code: LocationCode) => (g: GoalieStats) => {
   const row = locationSummary(g, code)
@@ -56,7 +56,9 @@ export const METRICS: Metric[] = [
   },
   {
     id: "freezesAbove", label: "Freezes above expected (per 100 saves)", short: "Freezes +/-", group: "Rebound control",
-    higherIsBetter: true, value: (g) => freezesAbove(g.reboundControl), format: signed(1),
+    higherIsBetter: true, format: signed(1),
+    // Unranked goalies sort last, as on their profiles: six saves can't put a call-up at the top.
+    value: (g) => (g.reboundControl && g.reboundControl.saves >= g.reboundControl.minSaves ? freezesAbove(g.reboundControl) : null),
   },
   {
     id: "shots", label: "Shots faced", short: "Shots", group: "Workload", higherIsBetter: true,
