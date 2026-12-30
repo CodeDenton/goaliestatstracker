@@ -29,6 +29,14 @@ public interface ShotEventRepository extends JpaRepository<ShotEvent, Long> {
             group by s.goalieId, s.gameId""")
     List<GoalieGameXg> expectedGoalsByGoalieAndGame(String season, String model);
 
+    // Saves imported before after_save existed are left out until the re-import fills it.
+    @Query("""
+            select new com.creasevision.api.repository.SaveRow(
+                s.shotType, s.xCoordinate, s.yCoordinate, s.attackedNetX, s.situationCode, s.afterSave)
+            from ShotEvent s
+            where s.seasonId = :season and s.outcome = 'SAVE' and s.afterSave is not null""")
+    List<SaveRow> savesWithOutcome(String season);
+
     @Query("select s from ShotEvent s where s.xgModel is null or s.xgModel <> :model order by s.id")
     List<ShotEvent> findUnscored(String model, Pageable page);
 

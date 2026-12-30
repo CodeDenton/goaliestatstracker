@@ -1,0 +1,16 @@
+starts with 10+ shots: 1234; share with GSAx >= 0.0: 53%; share <= -1.5: 16%
+
+## good-start %: split-half r=-0.05 (n=46), 56 goalies with 12+ starts
+  best: Pyotr Kochetkov 78%; Linus Ullmark 75%; Tristan Jarry 73%; Connor Hellebuyck 71%; Andrei Vasilevskiy 70%
+  worst: Jake Allen 29%; Jet Greaves 26%; Sebastian Cossa 25%
+
+## blow-up %: split-half r=-0.10 (n=46), 56 goalies with 12+ starts
+  best: Linus Ullmark 0%; Michael DiPietro 0%; Pyotr Kochetkov 4%; Connor Hellebuyck 5%; Anthony Stolarz 5%
+  worst: Sergei Murashov 31%; Sebastian Cossa 33%; Philipp Grubauer 35%
+
+## GSAx SD per start: split-half r=-0.16 (n=46), 56 goalies with 12+ starts
+  best: Nico Daws 0.89; Linus Ullmark 0.91; Connor Hellebuyck 1.02; Pyotr Kochetkov 1.07; Colten Ellis 1.08
+  worst: Ukko-Pekka Luukkonen 1.86; Alex Nedeljkovic 1.90; Daniil Tarasov 2.03
+
+corr(good-start %, GSAx per start) = 0.83
+corr(GSAx SD, GSAx per start) = -0.30

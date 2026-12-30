@@ -1,0 +1,38 @@
+games analysed: 625
+
+## Benchmark: save %: league 0.892 (30400/34085); 58 goalies with 300+; spread 0.839–0.928; real-signal share 37%; split-half r=0.04 (n=56)
+  best: Linus Ullmark 0.928 (542/584); Michael DiPietro 0.925 (357/386); Ilya Sorokin 0.918 (675/735); Joel Hofer 0.918 (774/843); Pyotr Kochetkov 0.911 (429/471); Juuse Saros 0.910 (742/815)
+  worst: Lukas Dostal 0.850 (385/453); Jordan Binnington 0.848 (301/355); Kevin Lankinen 0.839 (317/378)
+
+## Rebounds allowed per save (attempt by same team ≤3s): league 11.8% (3597/30400); 60 goalies with 250+; spread 8.5%–15.7%; real-signal share 22%; split-half r=0.22 (n=57)
+  best: Jesper Wallstedt 8.5% (63/743); Jacob Markstrom 8.7% (48/550); Sebastian Cossa 9.4% (28/298); Philipp Grubauer 9.4% (44/468); Logan Thompson 9.5% (60/631); Colten Ellis 9.6% (33/343)
+  worst: Jakub Dobes 15.0% (54/359); Jet Greaves 15.6% (74/473); Ville Husso 15.7% (51/325)
+
+## Rebounds on net per save: league 6.8% (2060/30400); 60 goalies with 250+; spread 3.8%–9.4%; real-signal share 0%; split-half r=0.16 (n=57)
+  best: Tristan Jarry 3.8% (14/371); Ukko-Pekka Luukkonen 4.9% (24/485); Jesper Wallstedt 5.1% (38/743); Nico Daws 5.3% (19/357); John Gibson 5.4% (19/351); Joel Hofer 5.4% (42/774)
+  worst: Carter Hart 8.7% (41/471); Leevi Meriläinen 9.1% (62/683); Jacob Fowler 9.4% (57/609)
+
+## Freezes per save (goalie-stopped-after-sog): league 27.8% (8462/30400); 60 goalies with 250+; spread 18.8%–36.9%; real-signal share 60%; split-half r=0.39 (n=57)
+  best: Sebastian Cossa 36.9% (110/298); Scott Wedgewood 35.9% (110/306); Jeremy Swayman 34.2% (219/640); Carter Hart 32.7% (154/471); Joel Hofer 32.6% (252/774); Darcy Kuemper 32.3% (161/499)
+  worst: Jake Oettinger 22.5% (137/609); Samuel Ersson 20.8% (60/288); Semyon Varlamov 18.8% (66/352)
+
+## First shot of the game saved (1st period): league 9.0% (114/1262); 62 goalies with 8+; spread 0.0%–40.0%; real-signal share 30%; split-half r=0.18 (n=61)
+  best: Tristan Jarry 0.0% (0/15); Dan Vladar 0.0% (0/15); Darcy Kuemper 0.0% (0/21); Ilya Sorokin 0.0% (0/25); Jake Allen 0.0% (0/15); Devon Levi 0.0% (0/24)
+  worst: Logan Thompson 27.6% (8/29); Sebastian Cossa 30.8% (4/13); Dennis Hildeby 40.0% (4/10)
+
+## Cold shot (6+ min since last shot) goal rate: league 9.7% (228/2347); 50 goalies with 25+; spread 0.0%–21.2%; real-signal share 4%; split-half r=0.17 (n=45)
+  best: Joseph Woll 0.0% (0/43); Jake Oettinger 1.5% (1/68); Tristan Jarry 2.9% (1/34); Sergei Murashov 4.0% (1/25); Semyon Varlamov 4.0% (1/25); Linus Ullmark 4.3% (2/47)
+  worst: Samuel Ersson 19.2% (5/26); Daniil Tarasov 20.0% (6/30); Lukas Dostal 21.2% (7/33)
+
+## Goal rate on 3 shots after allowing a goal: league 10.4% (924/8849); 72 goalies with 25+; spread 3.1%–23.3%; real-signal share 12%; split-half r=-0.10 (n=69)
+  best: Alex Lyon 3.1% (1/32); Michael DiPietro 3.9% (3/76); Drew Commesso 4.4% (2/45); Semyon Varlamov 5.0% (5/101); Ilya Sorokin 5.3% (8/152); Michal Postava 5.6% (2/36)
+  worst: Laurent Brossoit 17.7% (11/62); Tristan Jarry 17.9% (15/84); Filip Gustavsson 23.3% (10/43)
+
+## Overall goal rate (compare): league 10.8% (3685/34085); 58 goalies with 300+; spread 7.2%–16.1%; real-signal share 37%; split-half r=0.04 (n=56)
+  best: Linus Ullmark 7.2% (42/584); Michael DiPietro 7.5% (29/386); Ilya Sorokin 8.2% (60/735); Joel Hofer 8.2% (69/843); Pyotr Kochetkov 8.9% (42/471); Juuse Saros 9.0% (73/815)
+  worst: Lukas Dostal 15.0% (68/453); Jordan Binnington 15.2% (54/355); Kevin Lankinen 16.1% (61/378)
+
+## Goalie puck plays: 566 giveaways, 0 takeaways by 65 goalies (8+ GP); opponent attempt within 10s of a goalie giveaway: 268, goals: 13
+  most per game: Joel Hofer 1.07 (GV 31, TK 0, GP 29); Jakub Dobes 1.00 (GV 16, TK 0, GP 16); Pyotr Kochetkov 0.91 (GV 21, TK 0, GP 23); Mackenzie Blackwood 0.90 (GV 18, TK 0, GP 20); Akira Schmid 0.87 (GV 13, TK 0, GP 15); Jordan Binnington 0.83 (GV 10, TK 0, GP 12); Jacob Markstrom 0.75 (GV 18, TK 0, GP 24); Casey DeSmith 0.70 (GV 7, TK 0, GP 10)
+  fewest: Ukko-Pekka Luukkonen 0.19; Dennis Hildeby 0.17; John Gibson 0.16; Tristan Jarry 0.13; Justus Annunen 0.08
+  puck plays per game split-half r=0.18 (n=62)
