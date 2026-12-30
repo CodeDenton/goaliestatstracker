@@ -23,6 +23,8 @@
   --color-good: #4aa392;
   --color-good-strong: #0f6b5c;
   --color-bad: #e07b45;
+  /* The bad colour dark enough for text on white. */
+  --color-bad-strong: #b4541f;
 }
 
 @theme inline {

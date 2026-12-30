@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import Navbar from "./NavBar"
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/games/2025020001" }))
+const path = vi.hoisted(() => ({ current: "/games/2025020001" }))
+vi.mock("next/navigation", () => ({ usePathname: () => path.current }))
 
 describe("Navbar", () => {
   it("opens the phone menu and closes it once a link is picked", () => {
@@ -16,5 +17,12 @@ describe("Navbar", () => {
 
     fireEvent.click(games)
     expect(document.getElementById("mobile-nav")).toBeNull()
+  })
+
+  it("highlights Goalies on a goalie's profile", () => {
+    path.current = "/goalies/8476999"
+    render(<Navbar />)
+    const current = document.querySelector('a[aria-current="page"]')
+    expect(current?.textContent).toBe("Goalies")
   })
 })

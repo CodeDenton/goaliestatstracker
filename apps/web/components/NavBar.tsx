@@ -13,8 +13,8 @@ const links = [
 const Navbar = () => {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
-  // A game page (/games/123) still highlights Games.
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href))
+  // A game page (/games/123) still highlights Games, and a goalie's profile highlights Goalies.
+  const isActive = (href: string) => (href === "/" ? pathname === "/" || pathname.startsWith("/goalies") : pathname.startsWith(href))
 
   return (
     <nav className="sticky top-0 z-50 border-b border-line bg-paper">

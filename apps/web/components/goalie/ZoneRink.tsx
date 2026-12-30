@@ -56,6 +56,9 @@ const SEQUENTIAL = [
 ]
 const NO_DATA = { fill: "#f3f1ee", ink: "#8f8279" }
 
+/** The rink's plain-English name for an NHL shot area, e.g. "R Point" → "Right point". */
+export const zoneLabel = (area: string) => ZONES[area]?.label ?? area
+
 export const zoneShots = (zone: ZoneDetail) => (zone.savePctg > 0 ? Math.round(zone.saves / zone.savePctg) : 0)
 
 const step = <T extends { max: number }>(scale: T[], value: number) => scale.find((s) => value < s.max) ?? scale[scale.length - 1]
@@ -89,7 +92,9 @@ const ZoneRink = ({ zones, mode, active, onActive }: {
         </defs>
 
         {Object.entries(ZONES).map(([area, box]) => {
-          const zone = byArea.get(area)
+          // A zone with no shots reads as empty, not as a .000 save percentage.
+          const found = byArea.get(area)
+          const zone = found && zoneShots(found) > 0 ? found : undefined
           const color = colorOf(zone)
           const insideRink = box.y0 >= BLUE_LINE_Y
           const w = box.x1 - box.x0
@@ -120,12 +125,12 @@ const ZoneRink = ({ zones, mode, active, onActive }: {
                 opacity={active && active !== area ? 0.55 : 1}
                 style={{ transition: "opacity 120ms ease" }}
               />
-              <text x={cx} y={short ? cy + 4 : cy - 6} textAnchor="middle" fill={color.ink} fontSize={short ? 13 : 17} fontWeight={700}
+              <text x={cx} y={short ? cy + 4 : cy - 6} textAnchor="middle" fill={color.ink} fontSize={short ? 13 : 17} fontWeight={600}
                 className="tabular-nums" style={{ pointerEvents: "none" }}>
                 {short ? `${box.label} · ${value}` : value}
               </text>
               {!short && (
-                <text x={cx} y={cy + 13} textAnchor="middle" fill={color.ink} opacity={0.75} fontSize={10.5} fontWeight={600}
+                <text x={cx} y={cy + 13} textAnchor="middle" fill={color.ink} opacity={0.75} fontSize={10.5} fontWeight={500}
                   style={{ pointerEvents: "none" }}>
                   {box.label}
                 </text>
@@ -162,11 +167,11 @@ const ZoneRink = ({ zones, mode, active, onActive }: {
             transform: `translate(${pointer.x > 0.6 ? "calc(-100% - 14px)" : "14px"}, ${pointer.y > 0.7 ? "-100%" : "-50%"})`,
           }}
         >
-          <div className="text-[10px] font-bold uppercase tracking-widest text-line-strong">{activeBox.label}</div>
+          <div className="text-xs text-line-strong">{activeBox.label}</div>
           {activeZone && zoneShots(activeZone) > 0 ? (
             <>
               <div className="mt-1 flex items-baseline gap-2 tabular-nums">
-                <span className="text-2xl font-bold">{formatPct(activeZone.savePctg)}</span>
+                <span className="text-2xl font-medium">{formatPct(activeZone.savePctg)}</span>
                 <span className="text-xs text-line-strong">{ordinal(Math.round(activeZone.savePctgPercentile * 100))} pctile</span>
               </div>
               <div className="mt-1 text-xs text-line-strong tabular-nums">

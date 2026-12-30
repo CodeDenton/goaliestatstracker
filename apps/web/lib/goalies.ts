@@ -150,13 +150,6 @@ export const ordinal = (n: number) => {
   return n + (suffixes[(v - 20) % 10] || suffixes[v] || suffixes[0])
 }
 
-export const svColor = (v: number) =>
-  v >= 0.94 ? "#047857"
-  : v >= 0.91 ? "#4d7c0f"
-  : v >= 0.89 ? "#b45309"
-  : v >= 0.86 ? "#c2410c"
-  : "#b91c1c"
-
 // Diverging by league percentile: orange below average, teal above, grey in the middle.
 // Teal rather than green keeps the two arms apart for red-green colorblind readers.
 export const DIVERGING = [
