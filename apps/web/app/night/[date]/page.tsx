@@ -38,15 +38,16 @@ export default async function NightPage({ params }: Props) {
     <main className="mx-auto flex max-w-6xl flex-col gap-7 px-6 pt-7 pb-20 font-sans">
       <Breadcrumbs trail={[{ href: "/night", label: "Goalie of the Night" }, { label: shortNight(date) }]} />
 
-      <header className="animate-rise flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Goalie of the Night</p>
-          <h1 className="text-3xl font-bold tracking-tight text-ink">{nightLabel(date)}</h1>
+      {/* The other-night links share the label's row, so on a phone they don't wedge between the date and the note. */}
+      <header className="animate-rise flex flex-col gap-1">
+        <div className="flex items-center justify-between gap-4">
+          <p className="text-sm text-muted">Goalie of the Night</p>
+          <nav aria-label="Other nights" className="flex gap-2 text-sm">
+            {previous && <NightLink date={previous} label={`← ${shortNight(previous)}`} />}
+            {next && <NightLink date={next} label={`${shortNight(next)} →`} />}
+          </nav>
         </div>
-        <nav aria-label="Other nights" className="flex gap-2 text-sm">
-          {previous && <NightLink date={previous} label={`← ${shortNight(previous)}`} />}
-          {next && <NightLink date={next} label={`${shortNight(next)} →`} />}
-        </nav>
+        <h1 className="text-3xl font-medium tracking-tight text-ink">{nightLabel(date)}</h1>
       </header>
 
       {result.kind === "in-progress" ? (

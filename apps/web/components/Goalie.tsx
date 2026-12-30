@@ -27,10 +27,10 @@ const Goalie = ({ data, rank, metric }: Props) => {
   return (
     <Link
       href={`/goalies/${player.id}`}
-      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card transition-all duration-200 hover:-translate-y-0.5 hover:border-cocoa/60 hover:shadow-[0_8px_24px_-12px_rgba(42,33,28,0.25)]"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-card transition-colors hover:border-cocoa/60"
     >
       {/* Identity */}
-      <div className="relative flex items-center gap-3.5 overflow-hidden px-5 py-4 border-b border-line-soft bg-paper/60">
+      <div className="relative flex items-center gap-4 overflow-hidden border-b border-line-soft bg-paper/60 px-5 py-4">
         {teamLogo && (
           <img src={teamLogo} alt="" className="pointer-events-none absolute -right-3 -top-4 h-24 w-24 opacity-[0.12] transition-opacity group-hover:opacity-20" />
         )}
@@ -40,21 +40,21 @@ const Goalie = ({ data, rank, metric }: Props) => {
           <div className="h-14 w-14 shrink-0 rounded-full bg-sand border border-line-strong" />
         )}
         <div className="min-w-0">
-          <div className="truncate text-[15px] font-semibold tracking-tight text-ink">
+          <div className="truncate text-base font-medium text-ink">
             {player.firstName.default} {player.lastName.default}
           </div>
           {identity && <div className="truncate text-xs text-muted">{identity}</div>}
-          {record && <div className="mt-0.5 text-[11px] tabular-nums text-ink-soft">{record} <span className="text-faint">W–L–OT</span></div>}
+          {record && <div className="mt-0.5 text-xs tabular-nums text-ink-soft">{record} <span className="text-faint">W–L–OT</span></div>}
         </div>
-        <span className="absolute right-3 top-3 rounded-full px-2 py-0.5 text-[10px] font-bold tabular-nums bg-card text-muted ring-1 ring-line">
-          #{rank}
-        </span>
       </div>
 
       <div className="flex flex-1 flex-col px-5 pt-4 pb-4">
         {/* Headline: the stat the list is sorted by */}
-        <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">{metric.label}</div>
-        <div className="text-3xl font-bold leading-tight tracking-tight tabular-nums text-ink">
+        <div className="flex items-baseline justify-between gap-2 text-xs text-muted">
+          <span>{metric.label}</span>
+          <span className="font-mono tabular-nums text-faint" aria-label={`Rank ${rank}`}>#{rank}</span>
+        </div>
+        <div className="text-3xl font-medium leading-tight tracking-tight tabular-nums text-ink">
           {value == null ? "—" : metric.format(value)}
         </div>
 
@@ -64,20 +64,20 @@ const Goalie = ({ data, rank, metric }: Props) => {
             const v = m.value(data)
             return (
               <div key={m.id}>
-                <dt className="text-[10px] uppercase tracking-wider text-muted">{m.short}</dt>
-                <dd className="text-sm font-semibold tabular-nums text-ink">{v == null ? "—" : m.format(v)}</dd>
+                <dt className="text-xs text-muted">{m.short}</dt>
+                <dd className="text-sm font-medium tabular-nums text-ink">{v == null ? "—" : m.format(v)}</dd>
               </div>
             )
           })}
         </dl>
 
-        <div className="mt-auto flex items-baseline justify-between gap-2 border-t pt-3 text-[11px] border-line-soft text-muted">
+        <div className="mt-auto flex items-baseline justify-between gap-2 border-t border-line-soft pt-3 text-xs text-muted">
           {recent.games > 0 ? (
             <span title={`Goals saved above expected over the last ${recent.games} games`}>
-              Last {recent.games}: <span className="font-semibold tabular-nums text-ink">{fmtGsax(recent.total)}</span> GSAx
+              Last {recent.games}: <span className="font-medium tabular-nums text-ink">{fmtGsax(recent.total)}</span> GSAx
             </span>
           ) : <span />}
-          <span className="font-semibold transition-colors transition-colors group-hover:text-cocoa">View profile <span className="arrow">→</span></span>
+          <span className="font-medium transition-colors group-hover:text-cocoa">View profile <span className="arrow">→</span></span>
         </div>
       </div>
     </Link>

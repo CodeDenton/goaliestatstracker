@@ -3,6 +3,7 @@ import Breadcrumbs from "@/components/Breadcrumbs"
 import { notFound } from "next/navigation"
 import { connection } from "next/server"
 import ExpectedGoals from "@/components/games/ExpectedGoals"
+import { LivePill } from "@/components/games/GameCard"
 import GoalieRow from "@/components/games/GoalieRow"
 import LiveRefresher, { LIVE_REFRESH_MS, PRE_GAME_REFRESH_MS } from "@/components/games/LiveRefresher"
 import ShotMap from "@/components/games/ShotMap"
@@ -78,10 +79,10 @@ const Scoreboard = ({ detail, live, day }: { detail: GameDetail; live: LiveState
   const awayAhead = (away.score ?? 0) > (home.score ?? 0)
   const homeAhead = (home.score ?? 0) > (away.score ?? 0)
   return (
-    <section aria-label={playing ? "Live score" : "Final score"} className="animate-rise flex flex-col items-center gap-2.5">
+    <section aria-label={playing ? "Live score" : "Final score"} className="animate-rise flex flex-col items-center gap-3">
       <div className="flex flex-wrap items-center justify-center gap-7">
         <TeamHeading team={away} strong={!homeAhead} reverse />
-        <div className="flex items-center gap-4 font-mono text-5xl font-semibold tracking-tight">
+        <div className="flex items-center gap-4 text-5xl font-medium tracking-tight tabular-nums">
           <span className={homeAhead ? "text-faint" : "text-ink"}>{away.score}</span>
           <span className="text-4xl text-line-strong">–</span>
           <span className={awayAhead ? "text-faint" : "text-ink"}>{home.score}</span>
@@ -89,15 +90,13 @@ const Scoreboard = ({ detail, live, day }: { detail: GameDetail; live: LiveState
         <TeamHeading team={home} strong={!awayAhead} />
       </div>
       {playing ? (
-        <p className="flex items-center gap-2.5 text-[15px] text-muted">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-cocoa px-2.5 py-0.5 text-xs font-bold tracking-wider text-white">
-            <span aria-hidden="true" className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />LIVE
-          </span>
+        <p className="flex items-center gap-2 text-base text-muted">
+          <LivePill />
           <span className="font-medium text-ink-soft">{liveClock(live)}</span>
           <span>· Updates automatically</span>
         </p>
       ) : (
-        <p className="text-[15px] text-muted">{finalLabel(game.lastPeriodType)} · {day}</p>
+        <p className="text-base text-muted">{finalLabel(game.lastPeriodType)} · {day}</p>
       )}
       <ExpectedGoals away={away} home={home} />
     </section>
@@ -105,13 +104,13 @@ const Scoreboard = ({ detail, live, day }: { detail: GameDetail; live: LiveState
 }
 
 const Upcoming = ({ away, home, live, day }: { away: TeamSide; home: TeamSide; live: LiveState; day: string }) => (
-  <section aria-label="Upcoming game" className="animate-rise flex flex-col items-center gap-2.5">
+  <section aria-label="Upcoming game" className="animate-rise flex flex-col items-center gap-3">
     <div className="flex flex-wrap items-center justify-center gap-7">
       <TeamHeading team={away} strong reverse />
       <span className="text-2xl font-medium text-faint">at</span>
       <TeamHeading team={home} strong />
     </div>
-    <p className="text-[15px] text-muted">
+    <p className="text-base text-muted">
       {live.startTimeUtc ? <>Starts <StartTime iso={live.startTimeUtc} /></> : "Start time to be announced"} · {day}
     </p>
   </section>
@@ -184,10 +183,10 @@ const liveSeconds = (live: LiveState) => {
 const SaveOfTheGame = ({ shot, goalies }: { shot: Shot; goalies: GoalieLine[] }) => {
   const goalie = goalies.find((g) => g.goalieId === shot.goalieId)?.name ?? "The goalie"
   return (
-    <section aria-label="Save of the game" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl border border-line bg-card px-[22px] py-4">
-      <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-muted">Save of the game</h2>
-      <p className="text-[15px] text-ink-soft">
-        <span className="font-semibold text-ink">{goalie}</span> stopped {shot.shooter ?? "a shot"}
+    <section aria-label="Save of the game" className="flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-2xl border border-line bg-card px-6 py-4">
+      <h2 className="text-sm text-muted">Save of the game</h2>
+      <p className="text-base text-ink-soft">
+        <span className="font-medium text-ink">{goalie}</span> stopped {shot.shooter ?? "a shot"}
         {" "}from {shot.distanceFeet} ft, a {formatXg(shot.xg)} chance
         {shot.period != null && `, ${periodLabel(shot.period)} ${shot.timeInPeriod ?? ""}`.trimEnd()}. It&apos;s ringed on the shot map.
       </p>
@@ -207,9 +206,9 @@ const goalieDetails = (goalie: GoalieLine, shots: Shot[]) => {
 }
 
 const TeamHeading = ({ team, strong, reverse = false }: { team: TeamSide; strong: boolean; reverse?: boolean }) => (
-  <div className={`flex items-center gap-3.5 ${reverse ? "flex-row-reverse" : ""}`}>
+  <div className={`flex items-center gap-4 ${reverse ? "flex-row-reverse" : ""}`}>
     <TeamLogo abbreviation={team.abbreviation} size={52} />
-    <span className={`text-[22px] font-semibold ${strong ? "text-ink" : "text-ink-soft"}`}>{team.name}</span>
+    <span className={`text-xl font-medium ${strong ? "text-ink" : "text-ink-soft"}`}>{team.name}</span>
   </div>
 )
 

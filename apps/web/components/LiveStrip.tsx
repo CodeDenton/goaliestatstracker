@@ -19,15 +19,15 @@ const LiveStrip = ({ today }: { today: Today | null }) => {
             <li key={game.gameId} className="shrink-0">
               <Link
                 href={`/games/${game.gameId}`}
-                className="flex items-center gap-2.5 rounded-full border border-line bg-card py-1.5 pr-4 pl-2 text-[13px] text-ink-soft transition-colors hover:border-cocoa"
+                className="flex items-center gap-2.5 rounded-full border border-line bg-card py-1.5 pr-4 pl-2 text-sm text-ink-soft transition-colors hover:border-cocoa"
               >
                 <LivePill />
-                <span className="font-mono font-semibold text-ink">
+                <span className="font-medium tabular-nums text-ink">
                   {game.away.abbreviation} {game.away.score}–{game.home.score} {game.home.abbreviation}
                 </span>
                 <span className="text-muted">{liveClock(state)}</span>
                 {best && (
-                  <span>· {best.goalie.name ?? best.team.abbreviation} <span className="font-semibold">{fmtGsax(best.goalie.gsax!)}</span> GSAx</span>
+                  <span>· {best.goalie.name ?? best.team.abbreviation} <span className="font-medium">{fmtGsax(best.goalie.gsax!)}</span> GSAx</span>
                 )}
               </Link>
             </li>

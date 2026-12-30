@@ -3,13 +3,14 @@ import Link from "next/link"
 import { useState } from "react"
 import TeamLogo from "@/components/games/TeamLogo"
 import { decisionLabel, formatPct } from "@/lib/games"
-import { fmtGsax, gsaxColor } from "@/lib/gsax"
-import { formatShortDay, formatToi, svColor, type GameLogRow } from "@/lib/goalies"
+import { fmtGsax, gsaxTone } from "@/lib/gsax"
+import { formatShortDay, formatToi, type GameLogRow } from "@/lib/goalies"
 
 const RECENT = 10
 
+// Colour only where it carries the story: the result, and a game clearly above or below expected (gsaxTone).
 const decisionColor = (label: string | null) =>
-  label === "W" ? "text-[#047857]" : label === "L" ? "text-[#b91c1c]" : label === "OTL" ? "text-[#b45309]" : "text-faint"
+  label === "W" ? "text-good-strong" : label === "L" || label === "OTL" ? "text-bad-strong" : "text-faint"
 
 const GameLog = ({ rows, gsaxByGame }: { rows: GameLogRow[]; gsaxByGame: Record<number, number> }) => {
   const [showAll, setShowAll] = useState(false)
@@ -21,16 +22,16 @@ const GameLog = ({ rows, gsaxByGame }: { rows: GameLogRow[]; gsaxByGame: Record<
       <div className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm tabular-nums">
           <thead>
-            <tr className="border-b border-line text-left text-[10px] uppercase tracking-wider text-muted">
-              <th className="py-2 font-semibold">Date</th>
-              <th className="py-2 font-semibold">Opponent</th>
-              <th className="py-2 font-semibold">Result</th>
-              <th className="py-2 text-right font-semibold">SA</th>
-              <th className="py-2 text-right font-semibold">SV</th>
-              <th className="py-2 text-right font-semibold">GA</th>
-              <th className="py-2 text-right font-semibold">SV%</th>
-              <th className="py-2 text-right font-semibold">GSAx</th>
-              <th className="py-2 text-right font-semibold">TOI</th>
+            <tr className="border-b border-line text-left text-xs text-muted">
+              <th className="py-2 font-medium">Date</th>
+              <th className="py-2 font-medium">Opponent</th>
+              <th className="py-2 font-medium">Result</th>
+              <th className="py-2 text-right font-medium">SA</th>
+              <th className="py-2 text-right font-medium">SV</th>
+              <th className="py-2 text-right font-medium">GA</th>
+              <th className="py-2 text-right font-medium">SV%</th>
+              <th className="py-2 text-right font-medium">GSAx</th>
+              <th className="py-2 text-right font-medium">TOI</th>
             </tr>
           </thead>
           <tbody>
@@ -51,17 +52,17 @@ const GameLog = ({ rows, gsaxByGame }: { rows: GameLogRow[]; gsaxByGame: Record<
                     </span>
                   </td>
                   <td className="py-2">
-                    <span className={`mr-2 inline-block w-8 font-bold ${decisionColor(decision)}`}>{decision ?? "—"}</span>
+                    <span className={`mr-2 inline-block w-8 font-medium ${decisionColor(decision)}`}>{decision ?? "—"}</span>
                     <span className="text-ink-soft">{row.teamScore}–{row.opponentScore}</span>
-                    {row.starter === false && <span className="ml-2 text-[10px] uppercase tracking-wider text-faint">relief</span>}
+                    {row.starter === false && <span className="ml-2 text-xs text-faint">Relief</span>}
                   </td>
                   <td className="py-2 text-right">{row.shotsAgainst ?? "—"}</td>
                   <td className="py-2 text-right">{row.saves ?? "—"}</td>
                   <td className="py-2 text-right">{row.goalsAgainst ?? "—"}</td>
-                  <td className="py-2 text-right font-semibold" style={row.savePctg == null ? undefined : { color: svColor(row.savePctg) }}>
+                  <td className="py-2 text-right">
                     {formatPct(row.savePctg)}
                   </td>
-                  <td className="py-2 text-right font-semibold" style={gsax === undefined ? undefined : { color: gsaxColor(gsax, "game") }}>
+                  <td className={`py-2 text-right font-medium ${gsax === undefined ? "text-faint" : gsaxTone(gsax, "game")}`}>
                     {gsax === undefined ? "—" : fmtGsax(gsax)}
                   </td>
                   <td className="py-2 text-right text-ink-soft">{formatToi(row.timeOnIceSeconds)}</td>
@@ -74,7 +75,8 @@ const GameLog = ({ rows, gsaxByGame }: { rows: GameLogRow[]; gsaxByGame: Record<
       {rows.length > RECENT && (
         <button
           onClick={() => setShowAll(!showAll)}
-          className="mt-3 rounded-lg border border-line px-4 py-2 text-xs font-semibold text-ink-soft hover:border-cocoa hover:text-ink"
+          type="button"
+          className="mt-4 rounded-lg border border-line px-4 py-2 text-xs font-medium text-ink-soft transition-colors hover:border-cocoa hover:text-ink"
         >
           {showAll ? `Show last ${RECENT}` : `Show all ${rows.length} games`}
         </button>

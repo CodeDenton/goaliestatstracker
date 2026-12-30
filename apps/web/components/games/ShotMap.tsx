@@ -114,7 +114,7 @@ const ShotMap = ({ shots, away, home, highlightEventId = null }: {
           )}
         </div>
 
-        <div className="flex justify-between text-[13px] font-medium text-muted">
+        <div className="flex justify-between gap-4 text-sm text-muted">
           <span>← Shots on {sideName(away)} ({away.abbreviation})</span>
           <span>Shots on {sideName(home)} ({home.abbreviation}) →</span>
         </div>
@@ -123,7 +123,7 @@ const ShotMap = ({ shots, away, home, highlightEventId = null }: {
           {!hasDetails ? (
             <p className="text-sm text-muted">Shooters and periods for this game are still being loaded.</p>
           ) : (
-          <div role="group" aria-label="Filter by period" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="Filter by period" className={SEGMENTED}>
             {periods.map((p) => (
               <FilterPill key={p ?? "all"} pressed={period === p} onClick={() => setPeriod(p)}>
                 {p === null ? "All game" : periodLabel(p)}
@@ -131,7 +131,7 @@ const ShotMap = ({ shots, away, home, highlightEventId = null }: {
             ))}
           </div>
           )}
-          <div role="group" aria-label="Filter by danger" className="flex gap-2">
+          <div role="group" aria-label="Filter by danger" className={SEGMENTED}>
             {[false, true].map((only) => (
               <FilterPill key={String(only)} pressed={highDangerOnly === only} onClick={() => setHighDangerOnly(only)}>
                 {only ? "High danger only" : "All shots"}
@@ -140,7 +140,7 @@ const ShotMap = ({ shots, away, home, highlightEventId = null }: {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4 text-sm text-ink-soft">
-          <ul aria-label="Legend" className="flex flex-wrap items-center gap-[18px]">
+          <ul aria-label="Legend" className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {Object.entries(LEGEND).map(([kind, label]) => (
               <li key={kind} className="flex items-center gap-2"><span className={`rounded-full ${DOT[kind as DotKind]}`} />{label}</li>
             ))}
@@ -157,13 +157,16 @@ const ShotMap = ({ shots, away, home, highlightEventId = null }: {
   )
 }
 
+// One toggle per filter, in the look of the profile's Save % / Shot volume switch.
+const SEGMENTED = "inline-flex flex-wrap rounded-full border border-line bg-paper p-1"
+
 const FilterPill = ({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: React.ReactNode }) => (
   <button
     type="button"
     aria-pressed={pressed}
     onClick={onClick}
-    className={`h-10 rounded-full border px-4 text-sm font-semibold transition-colors ${
-      pressed ? "border-cocoa bg-cocoa text-white" : "border-line-strong text-ink-soft hover:border-cocoa hover:text-ink"
+    className={`h-8 rounded-full px-4 text-sm font-medium transition-colors ${
+      pressed ? "bg-cocoa text-white" : "text-ink-soft hover:text-ink"
     }`}
   >
     {children}
@@ -185,11 +188,11 @@ const Tooltip = ({ shot, goalie, saveOfGame }: { shot: PlacedShot; goalie: strin
       }}
       className="pointer-events-none absolute z-[5] rounded-[10px] bg-ink px-3 py-2.5 whitespace-nowrap"
     >
-      <div className={`text-sm font-bold ${shot.goal ? "text-[#6ee7c5]" : "text-white"}`}>
-        {shot.goal ? "GOAL" : saveOfGame ? "Save of the game" : "Save"}{shot.shooter ? ` · ${shot.shooter}` : ""}
+      <div className={`text-sm font-medium ${shot.goal ? "text-good" : "text-white"}`}>
+        {shot.goal ? "Goal" : saveOfGame ? "Save of the game" : "Save"}{shot.shooter ? ` · ${shot.shooter}` : ""}
       </div>
       {shot.danger && (
-        <div className="mt-0.5 text-[13px] font-semibold text-white">{DANGER_LABELS[shot.danger]} · {formatXg(shot.xg)} xG</div>
+        <div className="mt-0.5 text-[13px] font-medium text-white">{DANGER_LABELS[shot.danger]} · {formatXg(shot.xg)} xG</div>
       )}
       <div className="mt-0.5 text-[13px] text-sand">
         {[
@@ -212,7 +215,7 @@ const ZoneTable = ({ title, shots, side }: { title: string; shots: PlacedShot[];
 
   return (
     <section className="flex flex-col gap-2.5 rounded-2xl border border-line bg-card px-[22px] py-5">
-      <h2 className="text-base font-semibold">{title}</h2>
+      <h2 className="text-base font-medium">{title}</h2>
       <table className="w-full border-collapse text-sm">
         <thead>
           <tr className="border-b border-line text-left text-muted">
@@ -226,14 +229,14 @@ const ZoneTable = ({ title, shots, side }: { title: string; shots: PlacedShot[];
           {rows.map((row) => (
             <tr key={row.code} className="border-b border-line-soft">
               <td className="py-2.5">{row.label}</td>
-              <td className="py-2.5 text-right font-mono">{row.shots}</td>
-              <td className="py-2.5 text-right font-mono">{row.saves}</td>
-              <td className="py-2.5 text-right font-mono">{formatPct(row.shots ? row.saves / row.shots : null)}</td>
+              <td className="py-2.5 text-right tabular-nums">{row.shots}</td>
+              <td className="py-2.5 text-right tabular-nums">{row.saves}</td>
+              <td className="py-2.5 text-right tabular-nums">{formatPct(row.shots ? row.saves / row.shots : null)}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="text-[13px] text-muted">Inner slot is within 20 ft of the net, slot within 40 ft.</p>
+      <p className="text-xs text-muted">Inner slot is within 20 ft of the net, slot within 40 ft.</p>
     </section>
   )
 }

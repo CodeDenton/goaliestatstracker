@@ -2,7 +2,7 @@
 
 export const control =
   "h-11 w-full rounded-lg border border-line-strong bg-card text-sm text-ink transition-colors hover:border-cocoa/50 focus:border-cocoa focus:outline-none focus:ring-2 focus:ring-cocoa/15"
-export const fieldLabel = "mb-1.5 block text-[11px] font-semibold uppercase tracking-wider text-muted"
+export const fieldLabel = "mb-2 block text-xs font-medium text-muted"
 export const panel = "rounded-2xl border border-line bg-card/70 p-5 shadow-[0_1px_2px_rgba(42,33,28,0.04)]"
 
 const Chevron = () => (

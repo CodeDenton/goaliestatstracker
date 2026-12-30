@@ -19,7 +19,7 @@ describe("LiveStrip", () => {
     const links = screen.getAllByRole("link")
     expect(links).toHaveLength(1)
     expect(links[0].getAttribute("href")).toBe("/games/2026020625")
-    expect(links[0].textContent).toBe("LIVELAK 1–2 VAN2nd · 08:14· Kevin Lankinen +0.9 GSAx")
+    expect(links[0].textContent).toBe("LiveLAK 1–2 VAN2nd · 08:14· Kevin Lankinen +0.9 GSAx")
   })
 
   it("is hidden when nothing is live or the live feed is down", () => {

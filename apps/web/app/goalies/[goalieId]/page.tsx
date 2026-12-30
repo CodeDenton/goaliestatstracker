@@ -105,7 +105,6 @@ export default async function GoaliePage({ params }: Props) {
     ["Born", birthplace],
     ["Draft", draft ? `${draft.year} · Rd ${draft.round}, #${draft.overallPick} ${draft.teamAbbrev}` : "Undrafted"],
   ] : []
-  const recentGames = [...recent].reverse().map((g) => ({ id: g.gameId, gsax: gsaxByGame[g.gameId] }))
 
   return (
     <main className="mx-auto flex max-w-6xl flex-col gap-6 px-6 pt-7 pb-20 font-sans">
@@ -117,8 +116,9 @@ export default async function GoaliePage({ params }: Props) {
           {bio?.heroImage && (
             <div
               aria-hidden="true"
-              className="absolute inset-y-0 right-0 w-full bg-cover bg-center md:w-[62%]"
-              // A mask, not a colored gradient, fades the photo in, so its left edge never shows as a seam.
+              className="absolute inset-y-0 right-0 w-full bg-cover bg-center opacity-35 md:w-[62%] md:opacity-100"
+              // A mask, not a colored gradient, fades the photo in, so its left edge never shows as a seam. On phones the
+              // photo sits behind all the text, so it's dimmed there.
               style={{
                 backgroundImage: `url(${bio.heroImage})`,
                 maskImage: "linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.35) 35%, rgba(0,0,0,0.8) 100%)",
@@ -130,13 +130,13 @@ export default async function GoaliePage({ params }: Props) {
             <div className="flex flex-wrap items-center gap-5">
               <GoalieAvatar name={fullName(goalie)} src={player.headshot} team={team} size={104} />
               <div>
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">
+                <p className="text-sm text-white/60">
                   {player.sweaterNumber != null && <>#{player.sweaterNumber} · </>}{teamName}
                 </p>
-                <h1 className="mt-1 text-4xl font-bold tracking-tight md:text-5xl">{fullName(goalie)}</h1>
+                <h1 className="mt-1 text-4xl font-semibold tracking-tight md:text-5xl">{fullName(goalie)}</h1>
                 <p className="mt-2 text-sm text-white/80 tabular-nums">
                   {season && <>{season} · </>}{player.gamesPlayed ?? gameLog.length} GP ·{" "}
-                  <span className="font-semibold text-white">{player.wins ?? 0}–{player.losses ?? 0}–{player.overtimeLosses ?? 0}</span>
+                  <span className="font-medium text-white">{player.wins ?? 0}–{player.losses ?? 0}–{player.overtimeLosses ?? 0}</span>
                   {shutouts != null && <> · {shutouts} SO</>}
                 </p>
                 <NightBadge dates={nightsWonBy(nights, id)} />
@@ -147,8 +147,8 @@ export default async function GoaliePage({ params }: Props) {
               <dl className="flex max-w-3xl flex-wrap gap-x-7 gap-y-3">
                 {bioFacts.filter(([, value]) => value).map(([label, value]) => (
                   <div key={label}>
-                    <dt className="text-[10px] font-semibold uppercase tracking-widest text-white/55">{label}</dt>
-                    <dd className="mt-0.5 text-sm font-semibold">{value}</dd>
+                    <dt className="text-xs text-white/55">{label}</dt>
+                    <dd className="mt-0.5 text-sm font-medium">{value}</dd>
                   </div>
                 ))}
               </dl>
@@ -156,7 +156,7 @@ export default async function GoaliePage({ params }: Props) {
 
             {career && career.gamesPlayed > 0 && (
               <p className="text-xs text-white/70 tabular-nums">
-                <span className="font-semibold uppercase tracking-widest text-white/55">NHL career</span>
+                <span className="text-white/55">NHL career</span>
                 <span className="ml-3">
                   {career.gamesPlayed} GP · {career.wins} W · {formatPct(career.savePctg)} SV% · {career.goalsAgainstAvg.toFixed(2)} GAA · {career.shutouts} SO
                 </span>
@@ -185,37 +185,31 @@ export default async function GoaliePage({ params }: Props) {
           <Stat label="GAA" value={player.goalsAgainstAvg == null ? "—" : player.goalsAgainstAvg.toFixed(2)} context="Goals a game">
             <RankMeter rank={gaaRank} />
           </Stat>
-          <Stat label="Shots faced" value={shots} context={`${saves} saves`}>
-            <SplitBar parts={[{ value: saves, color: "#8f6646" }, { value: goalsAgainst, color: "#e07b45" }]} />
-            <p className="mt-1.5 text-[11px] text-muted">{goalsAgainst} goals against</p>
-          </Stat>
+          <Stat label="Shots faced" value={shots} context={`${saves} saves · ${goalsAgainst} ${goalsAgainst === 1 ? "goal" : "goals"} against`} />
           <Stat label="Expected GAA" value={expectedGaa == null ? "—" : expectedGaa.toFixed(2)}
             context={gaaGap == null ? undefined : `${Math.abs(gaaGap).toFixed(2)} ${gaaGap >= 0 ? "fewer" : "more"} a game than expected`}>
-            {expectedGaa != null && actualGaa != null && <ExpectedVsActual expected={expectedGaa} actual={actualGaa} />}
-            {gsax && <p className="mt-1.5 text-[11px] text-muted">So far: {gsax.expectedGoalsAgainst.toFixed(1)} expected, {gsax.goalsAgainst} allowed</p>}
+            {gsax && <p className="text-xs text-muted tabular-nums">So far: {gsax.expectedGoalsAgainst.toFixed(1)} expected, {gsax.goalsAgainst} allowed</p>}
           </Stat>
           <Stat label={`Last ${recent.length}`} value={recentSv == null ? "—" : formatPct(recentSv)}
-            context={recentGsax == null ? "Save %" : `Save % · ${fmtGsax(recentGsax)} GSAx`}>
-            <GameStrip games={recentGames} />
-          </Stat>
+            context={recentGsax == null ? "Save %" : `Save % · ${fmtGsax(recentGsax)} GSAx`} />
         </div>
       </section>
 
       {/* Danger splits */}
       {all && (
       <Section title="By shot danger" method="danger-zones" blurb="Save percentage by where shots come from, against the league average and percentile.">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <div className="grid grid-cols-1 divide-y divide-line-soft md:grid-cols-3 md:divide-x md:divide-y-0">
           {DANGER.map(({ code, label, blurb }) => {
             const row = locationSummary(goalie, code)
             if (!row) return null
             return (
-              <div key={code} className="rounded-xl border border-line-soft bg-paper p-4">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-sm font-semibold text-ink">{label}</span>
-                  <span className="text-[11px] text-muted">{blurb}</span>
+              <div key={code} className="py-5 first:pt-0 last:pb-0 md:px-6 md:py-0 md:first:pl-0 md:last:pr-0">
+                <div className="flex items-baseline justify-between gap-2">
+                  <span className="text-sm font-medium text-ink">{label}</span>
+                  <span className="text-xs text-muted">{blurb}</span>
                 </div>
                 <div className="mt-2 flex items-baseline gap-2 tabular-nums">
-                  <span className="text-3xl font-semibold tracking-tight text-ink">
+                  <span className="text-3xl font-medium tracking-tight text-ink">
                     {formatPct(row.savePctg)}
                   </span>
                   <span className="text-xs text-muted">league {formatPct(row.savePctgLeagueAvg)}</span>
@@ -223,7 +217,7 @@ export default async function GoaliePage({ params }: Props) {
                 <PercentileBar value={row.savePctgPercentile} />
                 <div className="mt-3 flex justify-between text-xs text-ink-soft tabular-nums">
                   <span>{row.saves + row.goalsAgainst} shots</span>
-                  <span>{row.goalsAgainst} goals</span>
+                  <span>{row.goalsAgainst} {row.goalsAgainst === 1 ? "goal" : "goals"}</span>
                 </div>
               </div>
             )
@@ -267,75 +261,19 @@ const Stat = ({ label, value, context, children }: {
   label: string; value: string | number; context?: string; children?: React.ReactNode
 }) => (
   <div className="flex flex-col bg-card px-5 py-5">
-    <span className="text-[10px] font-bold uppercase tracking-widest text-muted">{label}</span>
-    <span className="mt-1 text-[32px] font-semibold leading-none tracking-tight text-ink tabular-nums">{value}</span>
-    {context && <span className="mt-1.5 text-xs text-ink-soft tabular-nums">{context}</span>}
-    <div className="mt-auto pt-4">{children}</div>
+    <span className="text-xs text-muted">{label}</span>
+    <span className="mt-2 text-3xl font-medium leading-none tracking-tight text-ink tabular-nums">{value}</span>
+    {context && <span className="mt-2 text-xs text-ink-soft tabular-nums">{context}</span>}
+    {children && <div className="mt-auto pt-4">{children}</div>}
   </div>
 )
-
-const SplitBar = ({ parts }: { parts: { value: number; color: string }[] }) => {
-  const total = parts.reduce((sum, p) => sum + p.value, 0)
-  if (total === 0) return null
-  return (
-    <div className="flex h-1.5 gap-0.5 overflow-hidden rounded-full">
-      {parts.filter((p) => p.value > 0).map((p, i) => (
-        <span key={i} style={{ width: `${(p.value / total) * 100}%`, background: p.color }} />
-      ))}
-    </div>
-  )
-}
-
-/** Expected and actual goals a game on one scale, so the gap between them is the story. */
-const ExpectedVsActual = ({ expected, actual }: { expected: number; actual: number }) => {
-  const max = Math.max(expected, actual)
-  const rows = [
-    { label: "Exp", value: expected, color: "#d6ccc2" },
-    { label: "Act", value: actual, color: actual <= expected ? "#4aa392" : "#e07b45" },
-  ]
-  return (
-    <div className="flex flex-col gap-1">
-      {rows.map((row) => (
-        <div key={row.label} className="flex items-center gap-2 text-[10px] text-muted tabular-nums">
-          <span className="w-6">{row.label}</span>
-          <span className="h-1.5 rounded-full" style={{ width: `${(row.value / max) * 70}%`, background: row.color }} />
-          <span>{row.value.toFixed(2)}</span>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/** One bar per recent game, oldest to newest: up and teal for saving more than expected. */
-const GameStrip = ({ games }: { games: { id: number; gsax: number | undefined }[] }) => {
-  const max = Math.max(1, ...games.map((g) => Math.abs(g.gsax ?? 0)))
-  return (
-    <div>
-      <div className="flex h-9 items-center gap-[3px]" role="img"
-        aria-label={`GSAx in each of the last ${games.length} games`}>
-        {games.map((g) => {
-          const v = g.gsax ?? 0
-          const h = Math.max(2, (Math.abs(v) / max) * 16)
-          return (
-            <span key={g.id} className="relative flex h-full flex-1 flex-col justify-center" title={g.gsax === undefined ? "No xG" : fmtGsax(v)}>
-              <span className="mx-auto w-full rounded-[2px]"
-                style={{ height: h, background: g.gsax === undefined ? "#eee9e3" : v >= 0 ? "#4aa392" : "#e07b45",
-                  transform: `translateY(${v >= 0 ? -h / 2 : h / 2}px)` }} />
-            </span>
-          )
-        })}
-      </div>
-      <p className="mt-1 text-[11px] text-muted">GSAx by game, oldest to newest</p>
-    </div>
-  )
-}
 
 const PercentileBar = ({ value }: { value: number }) => (
   <div className="mt-3">
     <div className="relative h-1.5 rounded-full bg-line-soft">
       <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${value * 100}%`, background: divergingFill(value) }} />
     </div>
-    <div className="mt-1 text-[11px] text-muted">{ordinal(Math.round(value * 100))} percentile</div>
+    <div className="mt-2 text-xs text-muted">{ordinal(Math.round(value * 100))} percentile</div>
   </div>
 )
 
@@ -343,9 +281,9 @@ const Section = ({ title, blurb, method, children }: {
   title: string; blurb?: string; method?: StatId; children: React.ReactNode
 }) => (
   <section className="rounded-2xl border border-line bg-card p-6">
-    <h2 className="text-lg font-semibold text-ink">{title}</h2>
+    <h2 className="text-lg font-medium text-ink">{title}</h2>
     {blurb && (
-      <p className="mt-0.5 mb-4 text-sm text-muted">
+      <p className="mt-1 mb-6 text-sm text-muted">
         {blurb}
         {method && <> <Link href={`/about#${method}`} className="font-medium text-cocoa hover:underline">How it&apos;s calculated</Link></>}
       </p>
