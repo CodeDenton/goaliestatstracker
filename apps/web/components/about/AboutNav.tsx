@@ -24,7 +24,7 @@ const AboutNav = () => {
       {SECTIONS.map(({ id, title }) => (
         <a key={id} href={`#${id}`} aria-current={active === id ? "true" : undefined}
           className={`-ml-px border-l-2 py-1.5 pl-4 text-sm transition-colors ${
-            active === id ? "border-cocoa font-semibold text-ink" : "border-transparent text-muted hover:text-ink"}`}>
+            active === id ? "border-cocoa font-medium text-ink" : "border-transparent text-muted hover:text-ink"}`}>
           {title}
         </a>
       ))}

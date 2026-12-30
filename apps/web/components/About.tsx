@@ -28,7 +28,7 @@ const About = () => (
                     <span className="block font-mono text-3xl font-semibold tracking-tight text-line-strong transition-colors group-hover/stat:text-cocoa md:text-4xl">
                       {stat.abbr}
                     </span>
-                    <span className="mt-1 block text-[11px] font-semibold uppercase tracking-widest text-muted">{stat.name}</span>
+                    <span className="mt-1 block text-xs text-muted">{stat.name}</span>
                   </dt>
                   <dd className="min-w-0">
                     <p className="text-lg leading-snug text-ink">{stat.tracks}</p>
@@ -57,7 +57,7 @@ const About = () => (
             {DROPPED.map(({ name, detail, why }) => (
               <li key={name} className="reveal grid grid-cols-1 gap-x-8 gap-y-1 py-3 md:grid-cols-[220px_1fr]">
                 <div>
-                  <span className="font-semibold text-faint line-through decoration-cocoa/60 decoration-2">{name}</span>
+                  <span className="font-medium text-faint line-through decoration-cocoa/60 decoration-2">{name}</span>
                   <span className="block text-xs text-faint">{detail}</span>
                 </div>
                 <p className="text-sm text-ink-soft">{why}</p>
@@ -69,14 +69,14 @@ const About = () => (
         <section id={BUILT_BY.id} aria-labelledby={`${BUILT_BY.id}-title`}
           className="reveal scroll-mt-24 flex flex-col gap-5 rounded-3xl bg-cocoa-dark p-7 text-white md:flex-row md:items-center md:justify-between md:p-9">
           <div className="max-w-xl">
-            <h2 id={`${BUILT_BY.id}-title`} className="text-2xl font-bold tracking-tight">{BUILT_BY.title}</h2>
+            <h2 id={`${BUILT_BY.id}-title`} className="text-2xl font-medium tracking-tight">{BUILT_BY.title}</h2>
             <p className="mt-2 text-white/75">
               I&apos;m Denton, a former goaltender and computer science student at the University of British Columbia. Feedback,
               bugs and hockey talk are all welcome.
             </p>
           </div>
           <a href="mailto:dentonmanders@gmail.com"
-            className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-cocoa-dark transition-transform hover:-translate-y-0.5 md:self-auto">
+            className="inline-flex shrink-0 items-center gap-2 self-start rounded-full bg-white px-5 py-2.5 text-sm font-medium text-cocoa-dark transition-colors hover:bg-sand md:self-auto">
             Email me <span className="arrow">→</span>
           </a>
         </section>
@@ -90,7 +90,7 @@ const About = () => (
 /** The heading each section starts with; its h2 id is what the section's aria-labelledby names. */
 const SectionHeading = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => (
   <>
-    <h2 id={`${id}-title`} className="text-2xl font-bold tracking-tight text-ink md:text-3xl">{title}</h2>
+    <h2 id={`${id}-title`} className="text-2xl font-medium tracking-tight text-ink md:text-3xl">{title}</h2>
     <p className="mt-2 max-w-2xl text-ink-soft">{children}</p>
   </>
 )
@@ -104,16 +104,17 @@ const Hero = () => (
       <path className="draw draw-late" pathLength={1} d="M0 300 L400 300" fill="none" stroke="currentColor" strokeWidth="2" />
     </svg>
     <div className="relative flex flex-col gap-8 p-7 md:p-10">
-      <h1 className="text-xs font-semibold uppercase tracking-[0.2em] text-white/60">About CreaseVision</h1>
-      <dl className="grid max-w-2xl grid-cols-3 gap-4">
+      <h1 className="text-xl font-medium text-white md:text-2xl">About CreaseVision</h1>
+      <dl className="grid max-w-2xl grid-cols-3 gap-3 md:gap-4">
         {[
           { label: "Shots the model learned from", value: <CountUp value={MODEL.trainingShots} /> },
           { label: "Model AUC on an unseen season", value: <CountUp value={MODEL.auc} decimals={3} /> },
           { label: "Details read from each shot", value: <CountUp value={MODEL.inputs} /> },
         ].map(({ label, value }) => (
-          <div key={label} className="border-l border-white/20 pl-4">
-            <dd className="text-2xl font-semibold tabular-nums md:text-3xl">{value}</dd>
-            <dt className="mt-1 text-[11px] leading-snug text-white/60">{label}</dt>
+          <div key={label} className="min-w-0 border-l border-white/20 pl-3 md:pl-4">
+            {/* Smaller on a phone, where three columns share 300px and "225,185" ran into its neighbour. */}
+            <dd className="text-lg font-medium tabular-nums sm:text-2xl md:text-3xl">{value}</dd>
+            <dt className="mt-1 text-xs leading-snug text-white/60">{label}</dt>
           </div>
         ))}
       </dl>
@@ -125,19 +126,19 @@ const pct = (share: number, places = 0) => `${(share * 100).toFixed(places)}%`
 
 const Term = ({ value, label, strong }: { value: string; label: string; strong?: boolean }) => (
   <div>
-    <div className={`font-mono text-4xl font-semibold tracking-tight ${strong ? "text-good-strong" : "text-ink"}`}>{value}</div>
-    <div className="mt-1 text-[11px] font-semibold uppercase tracking-widest text-muted">{label}</div>
+    <div className={`text-3xl font-medium tracking-tight tabular-nums sm:text-4xl ${strong ? "text-good-strong" : "text-ink"}`}>{value}</div>
+    <div className="mt-1 text-xs text-muted">{label}</div>
   </div>
 )
 
 const Bar = ({ label, value, fill }: { label: string; value: number; fill: string }) => (
-  <div className="grid grid-cols-[150px_1fr_44px] items-center gap-3 text-sm">
+  <div className="grid grid-cols-[minmax(0,180px)_1fr_44px] items-center gap-3 text-sm">
     <span className="text-ink-soft">{label}</span>
     <span className="h-2.5 overflow-hidden rounded-full bg-line-soft">
       {/* The scale starts at a coin flip (0.5), where the bar is empty. */}
       <span className="grow-x block h-full rounded-full" style={{ width: `${((value - 0.5) / 0.5) * 100}%`, background: fill }} />
     </span>
-    <span className="text-right font-semibold tabular-nums text-ink">{value.toFixed(3)}</span>
+    <span className="text-right font-medium tabular-nums text-ink">{value.toFixed(3)}</span>
   </div>
 )
 
@@ -148,7 +149,7 @@ const Split = ({ title, parts, note, places = 0 }: {
   title: string; parts: { label: string; share: number; fill: string }[]; note: string; places?: number
 }) => (
   <div className="reveal mt-8 border-l-2 border-line-strong pl-5">
-    <p className="text-xs font-semibold uppercase tracking-wider text-muted">{title}</p>
+    <p className="text-sm text-muted">{title}</p>
     <div className="mt-3 flex h-3 gap-0.5 overflow-hidden rounded-full">
       {parts.map((p) => (
         <span key={p.label} className="grow-x h-full first:rounded-l-full last:rounded-r-full"
@@ -159,7 +160,7 @@ const Split = ({ title, parts, note, places = 0 }: {
       {parts.map((p) => (
         <span key={p.label} className="flex items-center gap-2 text-ink-soft">
           <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: p.fill, boxShadow: OUTLINE }} />
-          {p.label} <span className="font-semibold tabular-nums text-ink">{pct(p.share, places)}</span>
+          {p.label} <span className="font-medium tabular-nums text-ink">{pct(p.share, places)}</span>
         </span>
       ))}
     </div>
@@ -170,18 +171,18 @@ const Split = ({ title, parts, note, places = 0 }: {
 /** A small picture for some groups, using real figures. */
 const VISUALS: Partial<Record<GroupId, ReactNode>> = {
   basics: (
-    <div className="reveal mt-8 flex flex-wrap items-end gap-x-5 gap-y-2 border-l-2 border-line-strong pl-5 tabular-nums">
+    <div className="reveal mt-8 flex flex-wrap items-end gap-x-3 gap-y-2 border-l-2 border-line-strong pl-5 tabular-nums sm:gap-x-5">
       <Term value="24.3" label="Expected goals" />
-      <span className="pb-5 font-mono text-3xl text-faint">−</span>
+      <span className="pb-5 text-2xl text-faint sm:text-3xl">−</span>
       <Term value="21" label="Goals allowed" />
-      <span className="pb-5 font-mono text-3xl text-faint">=</span>
+      <span className="pb-5 text-2xl text-faint sm:text-3xl">=</span>
       <Term value={fmtGsax(24.3 - 21)} label="GSAx" strong />
       <span className="pb-6 text-xs text-faint">Example season</span>
     </div>
   ),
   model: (
     <div className="reveal mt-8 flex max-w-2xl flex-col gap-3 border-l-2 border-line-strong pl-5">
-      <p className="text-xs font-semibold uppercase tracking-wider text-muted">How well it tells goals from saves (AUC, {MODEL.testSeason})</p>
+      <p className="text-sm text-muted">How well it tells goals from saves (AUC, {MODEL.testSeason})</p>
       <Bar label="Full model" value={MODEL.auc} fill="var(--color-cocoa)" />
       <Bar label="Distance and angle only" value={MODEL.distanceAngleAuc} fill="var(--color-line-strong)" />
       <p className="text-xs text-faint">0.5 is a coin flip. Shots-on-goal models usually land around 0.75–0.78.</p>
