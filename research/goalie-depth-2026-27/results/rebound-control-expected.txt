@@ -1,0 +1,8 @@
+
+## Rebounds above expected per 100 saves: split-half r=0.19 (n=55); full-season reliability (Spearman-Brown) ≈ 0.31
+  best: Jesper Wallstedt -3.3; Jacob Markstrom -3.1; Sebastian Cossa -2.4; Logan Thompson -2.2; Philipp Grubauer -1.9; Justus Annunen -1.8
+  worst: Jordan Binnington +2.7; Jacob Fowler +2.9; Ville Husso +3.7; Jet Greaves +3.9
+
+## Freezes above expected per 100 saves: split-half r=0.38 (n=55); full-season reliability (Spearman-Brown) ≈ 0.55
+  best: Sebastian Cossa +8.7; Scott Wedgewood +6.9; Jeremy Swayman +6.5; Darcy Kuemper +4.4; Carter Hart +4.4; Dylan Garand +4.0
+  worst: Anthony Stolarz -5.2; Jake Oettinger -5.5; Samuel Ersson -7.2; Semyon Varlamov -9.3

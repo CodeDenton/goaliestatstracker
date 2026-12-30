@@ -1,0 +1,39 @@
+625 games, 34053 shots with xG, scale 1.011
+
+## A. Shots faced in the game (goalie played the whole game)
+  <20                        GSAx/100 shots -2.40 ± 1.26   sv% 0.870   xG/shot 0.106   (2048 shots, 117 games)
+  20-24                      GSAx/100 shots -0.89 ± 0.73   sv% 0.885   xG/shot 0.106   (6025 shots, 250 games)
+  25-29                      GSAx/100 shots +0.45 ± 0.57   sv% 0.897   xG/shot 0.107   (10072 shots, 316 games)
+  30-34                      GSAx/100 shots +1.22 ± 0.62   sv% 0.905   xG/shot 0.107   (8405 shots, 235 games)
+  35-39                      GSAx/100 shots +1.40 ± 0.94   sv% 0.903   xG/shot 0.111   (3847 shots, 103 games)
+  40+                        GSAx/100 shots +3.27 ± 1.41   sv% 0.927   xG/shot 0.106   (1623 shots, 38 games)
+
+## B. Shots this goalie faced in the previous 10 minutes (after the first 10 minutes of a game)
+  0 (quiet)                  GSAx/100 shots -1.18 ± 2.40   sv% 0.890   xG/shot 0.098   (529 shots)
+  1-2                        GSAx/100 shots +0.28 ± 0.82   sv% 0.896   xG/shot 0.107   (4921 shots)
+  3-4                        GSAx/100 shots +0.26 ± 0.60   sv% 0.894   xG/shot 0.109   (9167 shots)
+  5-7                        GSAx/100 shots -0.07 ± 0.57   sv% 0.889   xG/shot 0.111   (10263 shots)
+  8+ (busy)                  GSAx/100 shots -0.39 ± 0.97   sv% 0.881   xG/shot 0.115   (3644 shots)
+
+## C. Which shot of his game it was
+  shots 1-5                  GSAx/100 shots -0.58 ± 0.68   sv% 0.895   xG/shot 0.099   (6593 shots)
+  shots 6-10                 GSAx/100 shots +0.20 ± 0.72   sv% 0.893   xG/shot 0.109   (6469 shots)
+  shots 11-20                GSAx/100 shots +0.14 ± 0.53   sv% 0.893   xG/shot 0.109   (11973 shots)
+  shots 21-30                GSAx/100 shots +0.28 ± 0.68   sv% 0.891   xG/shot 0.112   (7373 shots)
+  shots 31+                  GSAx/100 shots -0.74 ± 1.48   sv% 0.871   xG/shot 0.121   (1645 shots)
+
+## D. Rest before a start
+  back-to-back               GSAx/100 shots -1.21 ± 2.27   sv% 0.875   xG/shot 0.113   (649 shots, 22 games)
+  1 day rest                 GSAx/100 shots -0.18 ± 0.63   sv% 0.892   xG/shot 0.107   (8275 shots, 261 games)
+  2 days rest                GSAx/100 shots +0.17 ± 0.70   sv% 0.896   xG/shot 0.106   (6586 shots, 204 games)
+  3+ days rest               GSAx/100 shots +0.13 ± 0.47   sv% 0.892   xG/shot 0.109   (14860 shots, 412 games)
+
+## E. Games played in the 7 days before a start
+  0-1 games in last 7 days   GSAx/100 shots -0.01 ± 0.48   sv% 0.892   xG/shot 0.107   (14011 shots, 412 games)
+  2 games in last 7 days     GSAx/100 shots +0.04 ± 0.50   sv% 0.891   xG/shot 0.109   (13311 shots, 396 games)
+  3+ games in last 7 days    GSAx/100 shots +0.10 ± 1.02   sv% 0.898   xG/shot 0.103   (3048 shots, 110 games)
+
+## F. Previous game's shot total
+  previous game <25 shots    GSAx/100 shots -0.02 ± 0.53   sv% 0.891   xG/shot 0.109   (11837 shots, 370 games)
+  previous game 25-34        GSAx/100 shots +0.09 ± 0.47   sv% 0.894   xG/shot 0.107   (14926 shots, 431 games)
+  previous game 35+ shots    GSAx/100 shots -0.14 ± 0.95   sv% 0.892   xG/shot 0.106   (3607 shots, 123 games)

@@ -19,6 +19,12 @@ public final class PlayByPlayParser {
     private static final Set<String> NOT_GAME_ACTION = Set.of(
             "period-start", "period-end", "game-end", "stoppage", "delayed-penalty", "shootout-complete", "game-official");
 
+    /** A shot attempt by the same team this soon after a save counts as a rebound. */
+    public static final int REBOUND_SECONDS = 3;
+    private static final Set<String> SHOT_ATTEMPTS = Set.of("shot-on-goal", "goal", "missed-shot", "blocked-shot");
+    // The NHL's reason for a stoppage when the goalie covers the puck after a shot on goal.
+    private static final String GOALIE_FROZE = "goalie-stopped-after-sog";
+
     private PlayByPlayParser() {
     }
 
@@ -35,8 +41,10 @@ public final class PlayByPlayParser {
                     + spot.path("lastName").path("default").asText("")).trim());
         }
 
+        JsonNode plays = game.path("plays");
         JsonNode previous = null;
-        for (JsonNode play : game.path("plays")) {
+        for (int index = 0; index < plays.size(); index++) {
+            JsonNode play = plays.get(index);
             String type = play.path("typeDescKey").asText();
             if (NOT_GAME_ACTION.contains(type)) continue;
             JsonNode lastPlay = previous;
@@ -58,7 +66,7 @@ public final class PlayByPlayParser {
                     ShotZone.attackedNetX(play.path("homeTeamDefendingSide").asText(null), shooterIsHome),
                     shooter > 0 ? shooter : null, names.get(shooter), textOrNull(details, "shotType"),
                     integerOrNull(period, "number"), textOrNull(play, "timeInPeriod"), textOrNull(play, "situationCode"),
-                    previousPlay(play, lastPlay)));
+                    previousPlay(play, lastPlay), type.equals("goal") ? null : afterSave(play, plays, index)));
         }
         return events;
     }
@@ -78,6 +86,35 @@ public final class PlayByPlayParser {
                 : null;
         return new NhlShotEventRow.PreviousPlay(previous.path("typeDescKey").asText(), sameTeam,
                 integerOrNull(details, "xCoord"), integerOrNull(details, "yCoord"), Math.max(0, shotSeconds - previousSeconds));
+    }
+
+    // The first event after a save that isn't bookkeeping (a delayed-penalty call) decides what the save led to.
+    // A stoppage counts here, unlike for the previous play: it's how a freeze shows up.
+    private static NhlShotEventRow.AfterSave afterSave(JsonNode save, JsonNode plays, int index) {
+        Integer period = integerOrNull(save.path("periodDescriptor"), "number");
+        Integer saveSeconds = clockSeconds(textOrNull(save, "timeInPeriod"));
+        int shooterTeam = save.path("details").path("eventOwnerTeamId").asInt();
+        for (int i = index + 1; i < plays.size(); i++) {
+            JsonNode next = plays.get(i);
+            String type = next.path("typeDescKey").asText();
+            if (type.equals("delayed-penalty")) continue;
+            if (period == null || !period.equals(integerOrNull(next.path("periodDescriptor"), "number"))) break;
+            JsonNode details = next.path("details");
+            if (type.equals("stoppage")) {
+                return new NhlShotEventRow.AfterSave(GOALIE_FROZE.equals(details.path("reason").asText())
+                        ? NhlShotEventRow.AfterSave.FROZEN : NhlShotEventRow.AfterSave.PLAY_ON, false, false);
+            }
+            Integer nextSeconds = clockSeconds(textOrNull(next, "timeInPeriod"));
+            // A late-logged event stamped before the save is not a rebound.
+            boolean soon = saveSeconds != null && nextSeconds != null
+                    && nextSeconds >= saveSeconds && nextSeconds - saveSeconds <= REBOUND_SECONDS;
+            if (SHOT_ATTEMPTS.contains(type) && soon && details.path("eventOwnerTeamId").asInt() == shooterTeam) {
+                boolean onNet = type.equals("shot-on-goal") || type.equals("goal");
+                return new NhlShotEventRow.AfterSave(NhlShotEventRow.AfterSave.REBOUND, onNet, type.equals("goal"));
+            }
+            break;
+        }
+        return new NhlShotEventRow.AfterSave(NhlShotEventRow.AfterSave.PLAY_ON, false, false);
     }
 
     /** "mm:ss" as seconds, or null when it isn't in that form. */

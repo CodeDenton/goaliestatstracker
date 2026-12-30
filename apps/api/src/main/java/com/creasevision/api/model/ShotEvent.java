@@ -45,6 +45,10 @@ public class ShotEvent {
     @Column(name = "previous_y_coordinate")
     private Integer previousYCoordinate;
     private Integer secondsSincePrevious;
+    // What a save led to: REBOUND, FROZEN or PLAY_ON (NhlShotEventRow.AfterSave); null for goals.
+    private String afterSave;
+    private Boolean reboundOnNet;
+    private Boolean reboundGoal;
     // The chance this shot went in; null when the model leaves it out (penalty shots, unknown net).
     private Double xg;
     // The model that scored it; null until scored.

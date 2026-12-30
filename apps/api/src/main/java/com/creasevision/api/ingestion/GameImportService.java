@@ -53,12 +53,19 @@ public class GameImportService {
         // Replace the game's shots too, so plays the NHL removed, or that we no longer store, don't linger.
         shotEvents.deleteByGameId(gameId);
         List<ShotEvent> events=new ArrayList<>();
-        for(NhlShotEventRow row:shots) { Team team=teamFor.apply(row.defendingTeam()); ShotEvent event=new ShotEvent(); event.setGameId(gameId); event.setSeasonId(row.seasonId()); event.setNhlEventId(row.eventId()); event.setGoalieId(row.goalieId()); event.setDefendingTeamId(team.getId()); event.setXCoordinate(row.xCoordinate()); event.setYCoordinate(row.yCoordinate()); event.setOutcome(row.goal()?"GOAL":"SAVE"); event.setAttackedNetX(row.attackedNetX()); event.setShooterName(row.shooterName()); event.setShotType(row.shotType()); event.setPeriod(row.period()); event.setTimeInPeriod(row.timeInPeriod()); event.setShooterId(row.shooterId()); event.setSituationCode(row.situationCode()); applyPreviousPlay(event,row.previousPlay()); xg.score(event,game); event.setSourceName("NHL API"); event.setSourceUpdatedAt(OffsetDateTime.now()); events.add(event); }
+        for(NhlShotEventRow row:shots) { Team team=teamFor.apply(row.defendingTeam()); ShotEvent event=new ShotEvent(); event.setGameId(gameId); event.setSeasonId(row.seasonId()); event.setNhlEventId(row.eventId()); event.setGoalieId(row.goalieId()); event.setDefendingTeamId(team.getId()); event.setXCoordinate(row.xCoordinate()); event.setYCoordinate(row.yCoordinate()); event.setOutcome(row.goal()?"GOAL":"SAVE"); event.setAttackedNetX(row.attackedNetX()); event.setShooterName(row.shooterName()); event.setShotType(row.shotType()); event.setPeriod(row.period()); event.setTimeInPeriod(row.timeInPeriod()); event.setShooterId(row.shooterId()); event.setSituationCode(row.situationCode()); applyPreviousPlay(event,row.previousPlay()); applyAfterSave(event,row.afterSave()); xg.score(event,game); event.setSourceName("NHL API"); event.setSourceUpdatedAt(OffsetDateTime.now()); events.add(event); }
         // The shots go in one JDBC batch, which bypasses Hibernate: write its pending rows (the game, goalies) first.
         shotEvents.flush();
         shotWriter.insertAll(events);
         return rows.size();
     }
+    private void applyAfterSave(ShotEvent event, NhlShotEventRow.AfterSave after) {
+        if (after == null) return;
+        event.setAfterSave(after.result());
+        event.setReboundOnNet(after.reboundOnNet());
+        event.setReboundGoal(after.reboundGoal());
+    }
+
     private void applyPreviousPlay(ShotEvent event, NhlShotEventRow.PreviousPlay previous) {
         if (previous == null) return;
         event.setPreviousEventType(previous.type());

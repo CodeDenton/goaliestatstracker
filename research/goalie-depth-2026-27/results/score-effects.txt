@@ -1,0 +1,5 @@
+leading by 2+   10.0 shots  (287 team-games)
+leading by 1    9.4 shots  (212 team-games)
+tied            9.0 shots  (252 team-games)
+trailing by 1   7.5 shots  (212 team-games)
+trailing by 2+  7.6 shots  (287 team-games)
