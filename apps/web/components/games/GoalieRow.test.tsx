@@ -1,6 +1,5 @@
 import { render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
-import { gsaxColor } from "@/lib/gsax"
 import { goalieLine, teamSide } from "@/lib/test-fixtures"
 import GoalieRow from "./GoalieRow"
 
@@ -12,7 +11,7 @@ describe("GoalieRow", () => {
   it("shows the game's goals saved above expected, coloured on a game scale", () => {
     render(<GoalieRow goalie={swayman(1.42)} team={teamSide()} reverse={false} />)
     const gsax = screen.getByText("+1.4 GSAx")
-    expect(gsax.style.color).toBe(hexToRgb(gsaxColor(1.42, "game")))
+    expect(gsax.className).toContain("text-good-strong")
   })
 
   it("leaves it out when the goalie's shots weren't scored", () => {
@@ -26,8 +25,3 @@ describe("GoalieRow", () => {
     expect(screen.getByText("High danger: 6 of 7 saved")).toBeTruthy()
   })
 })
-
-const hexToRgb = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
-  return `rgb(${r}, ${g}, ${b})`
-}

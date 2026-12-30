@@ -3,15 +3,14 @@ import Link from "next/link"
 import { useState } from "react"
 import TeamLogo from "@/components/games/TeamLogo"
 import { decisionLabel, formatPct } from "@/lib/games"
-import { fmtGsax } from "@/lib/gsax"
+import { fmtGsax, gsaxTone } from "@/lib/gsax"
 import { formatShortDay, formatToi, type GameLogRow } from "@/lib/goalies"
 
 const RECENT = 10
 
-// Colour only where it carries the story: the result, and a game clearly above or below expected.
+// Colour only where it carries the story: the result, and a game clearly above or below expected (gsaxTone).
 const decisionColor = (label: string | null) =>
   label === "W" ? "text-good-strong" : label === "L" || label === "OTL" ? "text-bad-strong" : "text-faint"
-const gsaxClass = (v: number) => (v >= 0.5 ? "text-good-strong" : v <= -0.5 ? "text-bad-strong" : "text-ink-soft")
 
 const GameLog = ({ rows, gsaxByGame }: { rows: GameLogRow[]; gsaxByGame: Record<number, number> }) => {
   const [showAll, setShowAll] = useState(false)
@@ -63,7 +62,7 @@ const GameLog = ({ rows, gsaxByGame }: { rows: GameLogRow[]; gsaxByGame: Record<
                   <td className="py-2 text-right">
                     {formatPct(row.savePctg)}
                   </td>
-                  <td className={`py-2 text-right font-medium ${gsax === undefined ? "text-faint" : gsaxClass(gsax)}`}>
+                  <td className={`py-2 text-right font-medium ${gsax === undefined ? "text-faint" : gsaxTone(gsax, "game")}`}>
                     {gsax === undefined ? "—" : fmtGsax(gsax)}
                   </td>
                   <td className="py-2 text-right text-ink-soft">{formatToi(row.timeOnIceSeconds)}</td>

@@ -1,17 +1,18 @@
 import { describe, expect, it } from "vitest"
-import { fmtGsax, gsaxColor } from "./gsax"
+import { fmtGsax, gsaxTone } from "./gsax"
 
-describe("gsaxColor", () => {
+describe("gsaxTone", () => {
   it("keeps a season within ±3 neutral", () => {
-    expect(gsaxColor(2.9)).toBe(gsaxColor(0))
-    expect(gsaxColor(3)).not.toBe(gsaxColor(0))
+    expect(gsaxTone(2.9)).toBe("text-ink-soft")
+    expect(gsaxTone(3)).toBe("text-good-strong")
+    expect(gsaxTone(-3)).toBe("text-bad-strong")
   })
 
   it("colours a single game on a game-sized scale", () => {
     // +1.4 in one game is a strong night, though neutral for a season.
-    expect(gsaxColor(1.4, "game")).not.toBe(gsaxColor(0, "game"))
-    expect(gsaxColor(1.4)).toBe(gsaxColor(0))
-    expect(gsaxColor(-2.5, "game")).toBe(gsaxColor(-10))
+    expect(gsaxTone(1.4, "game")).toBe("text-good-strong")
+    expect(gsaxTone(1.4)).toBe("text-ink-soft")
+    expect(gsaxTone(-0.5, "game")).toBe("text-ink-soft")
   })
 })
 
