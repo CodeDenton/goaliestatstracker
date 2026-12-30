@@ -3,27 +3,26 @@
 import { useState } from "react";
 import { historyFor, NOTICE_HEADER, type Message } from "@/lib/analyst";
 
-const AnalystPage = () => {
-
-  const suggestedQuestions = [
+const SUGGESTED_QUESTIONS = [
   "Who has the best save percentage this season?",
   "Which goalie is weakest around the crease?",
   "Who has the most wins this season?",
   "Which goalie is above league average in the high slot?",
-];
+]
 
+const AnalystPage = () => {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      content: "Hey! I'm the CreaseVision AI Analyst. Ask me anything about NHL goalie performance this season.",
+      content: "I'm Vision, CreaseVision's analyst. Ask about any goalie's season: save percentage, GSAx, wins or where shots get past them.",
     },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
-  
 
-  const sendMessage = async () => {
-    const question = input.trim();
+  // Takes the question rather than reading `input`, so a suggestion can be sent the moment it's clicked.
+  const sendMessage = async (text: string = input) => {
+    const question = text.trim();
     if (!question || loading) return;
 
     const history = historyFor(messages);
@@ -80,17 +79,18 @@ const AnalystPage = () => {
   };
 
   return (
-    <div className="h-[calc(100vh-64px)] bg-paper text-ink flex flex-col">
+    // dvh, not vh: on a phone vh counts the space behind the browser's address bar and hides the input.
+    <div className="flex h-[calc(100dvh-64px)] flex-col bg-paper text-ink">
       {/* Header */}
-      <div className="border-b border-line px-6 py-6 max-w-4xl mx-auto w-full">
-        <h1 className="text-2xl font-semibold tracking-tight">AI Analyst</h1>
-        <p className="text-sm text-muted mt-1">
-          Ask anything about NHL goalie performance this season
+      <div className="mx-auto w-full max-w-4xl border-b border-line px-6 py-6">
+        <h1 className="text-2xl font-medium tracking-tight">AI Analyst</h1>
+        <p className="mt-1 text-sm text-muted">
+          Answers from this season&apos;s goalie stats and expected goals
         </p>
       </div>
 
       {/* Messages */}
-     <div className="flex-1 overflow-y-auto px-6 py-6 max-w-4xl mx-auto w-full space-y-4 min-h-0">
+      <div className="mx-auto min-h-0 w-full max-w-4xl flex-1 space-y-4 overflow-y-auto px-6 py-6">
         {messages.map((msg, i) => (
           <div
             key={i}
@@ -110,30 +110,17 @@ const AnalystPage = () => {
             </div>
           </div>
         ))}
-        {loading && (
-          <div className="flex justify-start">
-            <div className="bg-card border border-line rounded-2xl px-4 py-3 text-sm text-muted">
-              Analyzing...
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Input */}
-      <div className="border-t border-line px-6 py-4 max-w-4xl mx-auto w-full">
-       {/* Suggested Questions */}
+        {/* Until the first question, the suggestions sit right under the greeting instead of across an empty page. */}
         {messages.length === 1 && (
-          <div className="mb-3">
-            <p className="text-xs text-muted mb-2">Try asking...</p>
+          <div>
+            <p className="mb-2 text-sm text-muted">Try one of these</p>
             <div className="flex flex-wrap gap-2">
-              {suggestedQuestions.map((q, i) => (
+              {SUGGESTED_QUESTIONS.map((q) => (
                 <button
-                  key={i}
-                  onClick={() => {
-                    setInput(q);
-                    sendMessage();
-                  }}
-                  className="text-sm bg-card hover:border-cocoa border border-line text-ink-soft hover:text-ink px-4 py-2 rounded-xl transition-colors"
+                  key={q}
+                  type="button"
+                  onClick={() => sendMessage(q)}
+                  className="rounded-lg border border-line px-3 py-2 text-left text-sm text-ink-soft transition-colors hover:border-cocoa hover:text-ink"
                 >
                   {q}
                 </button>
@@ -141,18 +128,30 @@ const AnalystPage = () => {
             </div>
           </div>
         )}
+        {loading && messages[messages.length - 1]?.role === "user" && (
+          <div className="flex justify-start">
+            <div className="rounded-2xl border border-line bg-card px-4 py-3 text-sm text-muted">
+              Looking at the numbers
+            </div>
+          </div>
+        )}
+      </div>
 
+      {/* Input */}
+      <div className="mx-auto w-full max-w-4xl border-t border-line px-6 py-4">
         <div className="flex gap-3">
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && sendMessage()}
-            placeholder="Who has the best save percentage this season?"
-            className="flex-1 bg-card border border-line-strong rounded-xl px-4 py-3 text-sm text-ink placeholder-faint focus:outline-none focus:border-cocoa transition-colors"
+            placeholder="Ask about a goalie"
+            aria-label="Your question"
+            className="min-w-0 flex-1 rounded-xl border border-line-strong bg-card px-4 py-3 text-sm text-ink placeholder-faint transition-colors focus:border-cocoa focus:outline-none"
           />
           <button
-            onClick={sendMessage}
+            type="button"
+            onClick={() => sendMessage()}
             disabled={loading || !input.trim()}
             className="bg-cocoa hover:bg-cocoa-dark disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-medium px-5 py-3 rounded-xl transition-colors"
           >
@@ -160,8 +159,7 @@ const AnalystPage = () => {
           </button>
         </div>
       </div>
-        
-      </div>
+    </div>
   );
 };
 export default AnalystPage;
