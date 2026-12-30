@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import Link from "next/link"
 import Breadcrumbs from "@/components/Breadcrumbs"
 import { fetchSeasonLabel } from "@/lib/season"
 import { preview } from "@/lib/site"
@@ -201,7 +202,7 @@ export default async function GoaliePage({ params }: Props) {
 
       {/* Danger splits */}
       {all && (
-      <Section title="By shot danger" blurb="Save percentage by where shots come from, against the league average and percentile.">
+      <Section title="By shot danger" method="danger-zones" blurb="Save percentage by where shots come from, against the league average and percentile.">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {DANGER.map(({ code, label, blurb }) => {
             const row = locationSummary(goalie, code)
@@ -231,7 +232,7 @@ export default async function GoaliePage({ params }: Props) {
       )}
 
       {goalie.reboundControl && goalie.reboundControl.saves > 0 && (
-        <Section title="Rebound control"
+        <Section title="Rebound control" method="freezes"
           blurb="What his saves lead to. A freeze stops play; a rebound gives the shooters a second chance. Each is compared with the league on the same kinds of shots.">
           <ReboundSection stats={goalie.reboundControl} firstName={player.firstName.default} />
         </Section>
@@ -241,6 +242,7 @@ export default async function GoaliePage({ params }: Props) {
       {gsax && gsax.games.length >= 2 && (
         <Section
           title="Goals saved above expected, game by game"
+          method="gsax"
           blurb="The season total after each game. Rising stretches are hot, falling ones cold. Hover to see any game."
         >
           <GsaxTrend games={gsax.games} size="large" />
@@ -336,10 +338,17 @@ const PercentileBar = ({ value }: { value: number }) => (
   </div>
 )
 
-const Section = ({ title, blurb, children }: { title: string; blurb?: string; children: React.ReactNode }) => (
+const Section = ({ title, blurb, method, children }: {
+  title: string; blurb?: string; method?: string; children: React.ReactNode
+}) => (
   <section className="rounded-2xl border border-line bg-card p-6">
     <h2 className="text-lg font-semibold text-ink">{title}</h2>
-    {blurb && <p className="mt-0.5 mb-4 text-sm text-muted">{blurb}</p>}
+    {blurb && (
+      <p className="mt-0.5 mb-4 text-sm text-muted">
+        {blurb}
+        {method && <> <Link href={`/about#${method}`} className="font-medium text-cocoa hover:underline">How it&apos;s calculated</Link></>}
+      </p>
+    )}
     {children}
   </section>
 )

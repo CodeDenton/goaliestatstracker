@@ -1,3 +1,5 @@
+import Methodology from "@/components/Methodology"
+
 const About = () => {
   return (
     <main className="min-h-screen bg-paper text-ink font-sans">
@@ -31,6 +33,8 @@ const About = () => {
             </a>
           </div>
         </section>
+
+        <Methodology />
 
         {/* Footer note */}
         <div className="border-t border-line pt-8">
