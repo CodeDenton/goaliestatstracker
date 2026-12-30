@@ -16,6 +16,13 @@
   --color-faint: #8f8279;
   --color-cocoa: #5c3a21;
   --color-cocoa-dark: #3e2715;
+  /* Shot danger on the shot map and its explainers. */
+  --color-danger-medium: #f2b705;
+  --color-danger-high: #d62828;
+  /* Better and worse than the league: the ends of the diverging scale (DIVERGING in lib/goalies.ts). */
+  --color-good: #4aa392;
+  --color-good-strong: #0f6b5c;
+  --color-bad: #e07b45;
 }
 
 @theme inline {
@@ -78,7 +85,39 @@ a:hover > .arrow-back {
   transform: translateX(-3px);
 }
 
+/* About page: lines draw themselves, bars grow from the left, and cards rise as they scroll into view
+   (where the browser supports scroll-driven animations; elsewhere they are simply there). */
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+.draw {
+  stroke-dasharray: 1;
+  animation: draw 1.6s cubic-bezier(0.6, 0, 0.2, 1) 0.2s both;
+}
+.draw-late { animation-delay: 0.9s; }
+.grow-x {
+  transform-origin: left;
+  animation: grow-x 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
+}
+@supports (animation-timeline: view()) {
+  .reveal {
+    animation: rise linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 35%;
+  }
+  .reveal .grow-x {
+    animation-timeline: view();
+    animation-range: entry 10% entry 60%;
+    animation-delay: 0s;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-rise, .skeleton, .loading-bar { animation: none; }
+  .animate-rise, .skeleton, .loading-bar, .draw, .grow-x, .reveal { animation: none; }
   .arrow, .arrow-back { transition: none; }
 }
